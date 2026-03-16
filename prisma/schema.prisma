@@ -9,6 +9,24 @@ enum Role {
   ADMIN
 }
 
+enum RestaurantStatus {
+  OPEN
+  CLOSED
+  BUSY
+  OFFLINE
+}
+
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  PREPARING
+  READY
+  DELIVERING
+  COMPLETED
+  CANCELLED
+}
+
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -17,73 +35,142 @@ datasource db {
   provider = "postgresql"
 }
 
+
+/* Каталог */
+
 model Cuisine {
-  id  String @id @default(uuid())
-  name String
+  id   String @id @default(uuid())
+  name String @unique
 
-  restaurants  Restaurant[]
+  restaurants Restaurant[]
 }
 
-
-
-model Category {
-  id          String       @id @default(uuid())
-  name        String
-  menuItems MenuItem[]
-}
 
 model Restaurant {
-  id         String     @id @default(uuid())
-  name       String
-  slug       String     @unique
-  image      String
+  id    String @id @default(uuid())
+  name  String
+  slug  String @unique
+  image String
 
   cuisines Cuisine[]
-  menuItems  MenuItem[]
+  menus    Menu[]
 
   orders Order[]
+  status RestaurantStatus @default(OPEN)
+  reviews   Review[]
 
-  reviews Review[]
+  @@index([slug])
+  restaurantHours RestaurantHours[]
+}
+
+model RestaurantHours {
+  id String @id @default(uuid())
+
+  restaurantId String
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  dayOfWeek Int
+  openTime String
+  closeTime String
+
+  @@index([restaurantId])
+}
+
+model Menu {
+  id           String     @id @default(uuid())
+  name         String
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+
+  categories MenuCategory[]
+  @@index([restaurantId])
+}
+
+model MenuCategory {
+  id String @id @default(uuid())
+  name String
+  position Int
+
+  menuId String
+  menu Menu @relation(fields: [menuId], references: [id])
+
+  items MenuItem[]
+
+  @@unique([menuId, name])
+  @@unique([menuId, position])
+  @@index([menuId])
 }
 
 model MenuItem {
-  id           String     @id @default(uuid())
-  name         String
-  description  String?
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+  image String?
 
-  restaurantId String
-  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
-  
-  categoryId   String
-  category Category @relation(fields: [categoryId], references: [id])
+  isActive Boolean @default(true)
 
-  image        String?
+  categoryId String
+  category   MenuCategory @relation(fields: [categoryId], references: [id])
+
   variants MenuItemVariant[]
+  @@index([categoryId])
+  itemAvailabilities ItemAvailability[]
 }
 
 model MenuItemVariant {
   id    String @id @default(uuid())
   name  String
-  price Float
+  price Int
 
-  menuItemId  String
-  menuItem    MenuItem @relation(fields: [menuItemId], references: [id])
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
 
-  modifiers Modifier[]
 
   orderItems OrderItem[]
+  @@index([menuItemId])
+  modifierGroups ModifierGroup[]
 }
+
+model ModifierGroup {
+  id String @id @default(uuid())
+  name String
+
+  variantId String
+  variant MenuItemVariant @relation(fields:[variantId], references: [id])
+
+  minSelect Int
+  maxSelect Int
+
+  modifiers Modifier[]
+}
+
+
 
 model Modifier {
   id    String @id @default(uuid())
   name  String
-  price Float
+  price Int
 
-  variantId String
-  variant   MenuItemVariant @relation(fields:[variantId], references: [id])
+  groupId String
+  group ModifierGroup @relation(fields: [groupId], references: [id])
 
   orderItemModifiers OrderItemModifier[]
 }
+
+
+model ItemAvailability {
+  id String @id @default(uuid())
+
+  itemId String
+  item MenuItem @relation(fields: [itemId], references: [id])
+
+  dayOfWeek Int
+  startTime String
+  endTime String
+}
+
+
+/* Заказы */
 
 
 model User {
@@ -99,40 +186,49 @@ model User {
 }
 
 model Order {
-  id           String     @id @default(uuid())
+  id           String      @id @default(uuid())
   restaurantId String
-  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
-  createdAt    DateTime   @default(now())
-  totalPrice   Float
-  user         User       @relation(fields: [userId], references: [id])
+  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id])
+  createdAt    DateTime    @default(now())
+  totalPrice   Int
+  status OrderStatus @default(PENDING)
+  idempotencyKey String? @unique
+  user         User        @relation(fields: [userId], references: [id])
   userId       String
   items        OrderItem[]
+  @@index([restaurantId])
+  @@index([userId])
 }
 
 model OrderItem {
-  id     String     @id @default(uuid())
-  orderId   String
-  order Order @relation(fields: [orderId], references: [id])
+  id      String @id @default(uuid())
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id])
 
   variantId String
-  variant MenuItemVariant @relation(fields: [variantId], references: [id])
+  variant   MenuItemVariant @relation(fields: [variantId], references: [id])
 
   quantity Int
-  price Float
+  price    Int
+
+  itemName String
+  variantName String
 
   modifiers OrderItemModifier[]
-
+  @@index([orderId])
 }
 
 model OrderItemModifier {
-  id    String @id @default(uuid())
+  id          String    @id @default(uuid())
   orderItemId String
-  orderItem OrderItem @relation(fields: [orderItemId],references: [id])
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id])
 
   modifierId String
-  modifier Modifier @relation(fields:[modifierId], references: [id])
-}
+  modifier   Modifier @relation(fields: [modifierId], references: [id])
 
+  name String
+  price Int
+}
 
 model Review {
   id        String   @id @default(uuid())
@@ -146,4 +242,103 @@ model Review {
 
   restaurantId String
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@unique([userId, restaurantId])
 }
+
+
+/* Cuisine  Американская кухня
+   ↑
+Restaurant  Бургер хаус
+   ↑
+Menu   Меню для завтрака, Меню обедов, Основное меню
+   ↑
+MenuCategory Бургеры, Картошка, Напитки, Горячее, Роллы
+   ↑
+MenuItem  Если бургеры то - Биг мак,Чизбургер,Биг тейсти
+   ↑
+MenuItemVariant Бургер 699 рублей, Двойной бургер 899 рублей
+   ↑
+ModifierGroup  Выбрать соус, Добавки, убрать ингредиенты
+                То есть Соусы: minSelect = 1, max = 1
+                или добавки - максимум 3 можно выбрать maxSelect = 3
+   ↑
+Modifier Допустим Соус: кетчуп, барбекю, чесночный. Допустим Добавки: бекон, сыр и тд
+  
+ItemAvailability - доступность блюда с 8 до 11 к примеру
+
+User
+↑
+Order
+↑
+OrderItem
+↑
+Snapshot
+↑
+OrderItemModifier
+↑
+Review
+ */
+
+/* Шаурма у Ашота
+Category
+Шаурма
+MenuItem
+Шаурма классическая
+Шаурма сырная
+Шаурма мексиканская
+Variant
+маленькая
+большая
+ModifierGroup
+Соусы
+Добавки
+Modifier
+Соусы
+   чесночный
+   острый
+   сырный
+
+Добавки
+   сыр +40 ₽
+   бекон +60 ₽
+Как пользователь делает заказ
+
+Пользователь выбирает:
+
+Шаурма мексиканская
+большая
+соус чесночный
++ сыр
+
+В базе будет:
+
+OrderItem
+itemName = Шаурма мексиканская
+variantName = большая
+price = 300
+OrderItemModifier
+чесночный соус
+0 ₽
+сыр
+40 ₽
+Коротко
+MenuItem
+   = конкретное блюдо
+Variant
+   = размер / версия блюда
+Modifier
+   = добавка
+На твоих примерах
+Блюдо	Что это
+Шаурма сырная	MenuItem
+Шаурма мексиканская	MenuItem
+Биг Тейсти	MenuItem
+Пицца Пепперони	MenuItem
+Variant
+маленькая
+большая
+30 см
+40 см
+single
+double */
