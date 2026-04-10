@@ -39,7 +39,7 @@ datasource db {
 /* Каталог */
 
 model Cuisine {
-  id   String @id @default(uuid())
+  id   String @id @default(cuid())
   name String @unique
 
   restaurants Restaurant[]
@@ -47,7 +47,7 @@ model Cuisine {
 
 
 model Restaurant {
-  id    String @id @default(uuid())
+  id    String @id @default(cuid())
   name  String
   slug  String @unique
   image String
@@ -64,7 +64,7 @@ model Restaurant {
 }
 
 model RestaurantHours {
-  id String @id @default(uuid())
+  id String @id @default(cuid())
 
   restaurantId String
   restaurant Restaurant @relation(fields: [restaurantId], references: [id])
@@ -77,7 +77,7 @@ model RestaurantHours {
 }
 
 model Menu {
-  id           String     @id @default(uuid())
+  id           String     @id @default(cuid())
   name         String
   restaurantId String
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
@@ -87,7 +87,7 @@ model Menu {
 }
 
 model MenuCategory {
-  id String @id @default(uuid())
+  id String @id @default(cuid())
   name String
   position Int
 
@@ -102,7 +102,7 @@ model MenuCategory {
 }
 
 model MenuItem {
-  id          String  @id @default(uuid())
+  id          String  @id @default(cuid())
   name        String
   description String?
   image String?
@@ -118,7 +118,7 @@ model MenuItem {
 }
 
 model MenuItemVariant {
-  id    String @id @default(uuid())
+  id    String @id @default(cuid())
   name  String
   price Int
 
@@ -132,7 +132,7 @@ model MenuItemVariant {
 }
 
 model ModifierGroup {
-  id String @id @default(uuid())
+  id String @id @default(cuid())
   name String
 
   variantId String
@@ -147,7 +147,7 @@ model ModifierGroup {
 
 
 model Modifier {
-  id    String @id @default(uuid())
+  id    String @id @default(cuid())
   name  String
   price Int
 
@@ -159,7 +159,7 @@ model Modifier {
 
 
 model ItemAvailability {
-  id String @id @default(uuid())
+  id String @id @default(cuid())
 
   itemId String
   item MenuItem @relation(fields: [itemId], references: [id])
@@ -174,7 +174,7 @@ model ItemAvailability {
 
 
 model User {
-  id        String   @id @default(uuid())
+  id        String   @id @default(cuid())
   email     String   @unique
   name      String?
   password  String
@@ -186,7 +186,7 @@ model User {
 }
 
 model Order {
-  id           String      @id @default(uuid())
+  id           String      @id @default(cuid())
   restaurantId String
   restaurant   Restaurant  @relation(fields: [restaurantId], references: [id])
   createdAt    DateTime    @default(now())
@@ -201,7 +201,7 @@ model Order {
 }
 
 model OrderItem {
-  id      String @id @default(uuid())
+  id      String @id @default(cuid())
   orderId String
   order   Order  @relation(fields: [orderId], references: [id])
 
@@ -219,7 +219,7 @@ model OrderItem {
 }
 
 model OrderItemModifier {
-  id          String    @id @default(uuid())
+  id          String    @id @default(cuid())
   orderItemId String
   orderItem   OrderItem @relation(fields: [orderItemId], references: [id])
 
@@ -231,7 +231,7 @@ model OrderItemModifier {
 }
 
 model Review {
-  id        String   @id @default(uuid())
+  id        String   @id @default(cuid())
   text      String
   rating    Int
   location  String?
