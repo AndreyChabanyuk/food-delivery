@@ -1,6 +1,9 @@
 'use client'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'next/navigation'
+import { useCartStore } from '@/features/cart/store/cart.store'
+
+
 
 
 async function getRestaurant(slug: string) {
@@ -13,16 +16,21 @@ export default function RestarauntPage() {
     const params = useParams()
     const slug = params.slug as string
 
+	const addItem = useCartStore(s => s.addItem)
+	const items = useCartStore(s => s.items)
+	console.log(items)
+
     const {data, isLoading} = useQuery({
         queryKey: ['restaurant', slug],
         queryFn: () => getRestaurant(slug)
     })
 
     if(isLoading) return <div>Loading...</div>
-
+	if(!data) return <div>No data</div>
     return (
 			<div className='p-6'>
-				<h1 className='text-3xl font-bold mb-6'>(data.name)</h1>
+				
+				<h1 className='text-3xl font-bold mb-6'>{data.name}</h1>
 				{data.menus.map((menu: any) => (
 					<div key={menu.id} className='mb-8'>
 						<h2 className='text-xl font-semibold mb-4'>{menu.name}</h2>
@@ -39,6 +47,12 @@ export default function RestarauntPage() {
 											<div className='text-sm text-gray-500'>
 												{item.variants.map((v: any) => v.price).join(' / ')}
 											</div>
+											<button className="mt-2 bg-black text-white px-3 py-1 rounded" onClick={() => addItem({variantId: item.variants[0].id,
+												quantity: 1,
+												modifiers: []
+											})}>
+												Добавить
+											</button>
 										</div>
 									))}
 								</div>
@@ -50,5 +64,8 @@ export default function RestarauntPage() {
 		)
 }
 
-
+/* 1. */
 /* UI → React Query → API → Prisma → DB */
+
+
+/* 2. кнопка → addItem → zustand store → state обновился */
