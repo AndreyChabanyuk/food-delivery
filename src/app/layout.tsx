@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from './providers';
-import { CartSidebar } from '@/features/cart/components/CardSidebar';
 import { Poppins } from 'next/font/google';
 import TopBar from '@/widgets/topbar/TopBar'
+import Header from '@/widgets/header/Header'
 
 const poppins = Poppins({
   subsets: ['latin'],
@@ -22,13 +22,13 @@ export default function RootLayout({
 }>) {
   return (
 		<html lang='ru'>
-			<body
-				className={`${poppins.className} antialiased`}
-			>
-        <TopBar />
-				<Providers>{children}</Providers>
-        <CartSidebar/>
-      </body>
+			<body className={`${poppins.className} antialiased'`}>
+				<TopBar />
+				<main className='pt-25.75 pl-6 pr-6'>
+					<Header />
+					<Providers>{children}</Providers>
+				</main>
+			</body>
 		</html>
 	)
 }

@@ -5,14 +5,15 @@ type CartItem = {
     variantId: string
     quantity: number
     modifiers: string[]
+    price: number
 }
 
 type CartStore = {
-    items: CartItem[]
+	items: CartItem[]
 
-    addItem: (item: CartItem) => void
-    removeItem: (variantId: string, modifiers: string[]) => void
-    clearCart: () => void
+	addItem: (item: CartItem) => void
+	removeItem: (item: CartItem) => void
+	clearCart: () => void
 }
 
 function isSameItem(a: CartItem, b: CartItem) {
@@ -33,16 +34,16 @@ export const useCartStore = create<CartStore>((set) => ({
             }
             return {items: [...state.items, item]}
         }),
-        removeItem: (variantId, modifiers) => 
-            set((state) => ({
-                items: state.items.filter(
-                    (i) => 
-                        !(
-                            i.variantId === variantId && 
-                            JSON.stringify(i.modifiers.sort()) === 
-                                JSON.stringify(modifiers.sort())
-                            )
-                        )
-                })),
+    removeItem: (item) => 
+        set((state) => {
+            const existing = state.items.find((i) => isSameItem(i, item))
+            if(!existing) return state
+            if(existing.quantity <= 1) {
+                return {
+                    items: state.items.filter((i) => !isSameItem(i, item))
+                }
+            }
+            return { items: state.items.map((i) => isSameItem(i, item) ? {...i, quantity: i.quantity - 1} : i) }
+        }),
             clearCart: () => set({ items: []})
 }))

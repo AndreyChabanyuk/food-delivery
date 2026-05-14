@@ -9,17 +9,17 @@ export default function HomePage() {
   if(isLoading) return <div>Loading...</div>
 
   return (
-		<section className='p-6'>
+		<section>
 			<h1 className='text-2xl font-bold mb-4'>Restaurants</h1>
 			<div className='grid grid-cols-3 gap-4'>
 				{data.map((r: any) => (
-					<Link 
-            key={r.id}
-            href={`/restaurants/${r.slug}`}
-            className="border rounded-xl p-4 hover:shadow"
-          >
-            <h2 className="font-semibold">{r.name}</h2>
-            </Link>
+					<Link
+						key={r.id}
+						href={`/restaurants/${r.slug}`}
+						className='border rounded-xl p-4 hover:shadow'
+					>
+						<h2 className='font-semibold'>{r.name}</h2>
+					</Link>
 				))}
 			</div>
 		</section>

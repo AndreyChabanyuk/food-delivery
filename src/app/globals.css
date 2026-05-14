@@ -10,6 +10,14 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  --color-primary: #000000;
+	--color-background: #0B0F1A;
+	--color-secondary: #FC8A06;
+	--color-white: #FFFFFF;
+	--color-cartPrice: #028643;
+	--color-policyBackground: #03081F;
+
 }
 
 @media (prefers-color-scheme: dark) {
@@ -19,8 +27,8 @@
   }
 }
 
-body {
+/* body {
   background: var(--background);
   color: var(--foreground);
 
-}
+} */
