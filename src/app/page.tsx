@@ -5,12 +5,12 @@ import Link from 'next/link'
 
 export default function HomePage() {
   const {data, isLoading} = useRestaurants()
-
+	
   if(isLoading) return <div>Loading...</div>
 
   return (
 		<section>
-			<h1 className='text-2xl font-bold mb-4'>Restaurants</h1>
+			<h1 className='text-2xl font-bold mb-4'>Popular Restaurants</h1>
 			<div className='grid grid-cols-3 gap-4'>
 				{data.map((r: any) => (
 					<Link

@@ -1,9 +1,12 @@
 import { getRestaurants } from '@/shared/api/restaurants'
 import { useQuery } from '@tanstack/react-query'
 
-export function useRestaurants(){
+export function useRestaurants(params?: {
+    limit?: number
+    offset?: number
+}){
     return useQuery({
-        queryKey: ['restaurants'],
-        queryFn: getRestaurants
+        queryKey: ['restaurants', params],
+        queryFn: () => getRestaurants(params)
     })
 }
