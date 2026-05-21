@@ -3,9 +3,12 @@ export async function getRestaurants(params?: {
     offset?: number
 }) {
     const searchParams = new URLSearchParams()
+    console.log(params)
     if(params?.limit) searchParams.set('limit', String(params.limit))
     if (params?.offset) searchParams.set('offset', String(params.offset))
-    const url = `/api/restaurants?${searchParams.toString()}`
+    const query = searchParams.toString()
+
+    const url = query ? `/api/restaurants?${query}` : '/api/restaurants'
     const res = await fetch(url)
 
     if(!res.ok){

@@ -1,7 +1,12 @@
 import { prisma } from '@/lib/prisma'
 
-export async function getRestaurants() {
+export async function getRestaurants(params?: {
+	limit?: number 
+	offset?: number
+}) {
 	return prisma.restaurant.findMany({
+		take: params?.limit,
+		skip: params?.offset,
 		include: {
 			cuisines: true,
 		},

@@ -4,7 +4,7 @@ import { useRestaurants } from '@/features/restaurant/api/useRestaurants'
 import Link from 'next/link'
 
 export default function HomePage() {
-	const { data, isLoading } = useRestaurants({limit: 3})
+	const { data, isLoading } = useRestaurants()
 
 	if (isLoading) return <div>Loading...</div>
 
