@@ -58,7 +58,7 @@ async function main() {
 		data: {
 			name: 'McDonalds',
 			slug: 'mcdonalds',
-			image: 'mcdonalds image',
+			image: '/images/VkusnoITochka.png',
 			cuisines: {
 				connect: [{ id: americanCuisine.id }],
 			},
@@ -68,7 +68,7 @@ async function main() {
 		data: {
 			name: 'Dodo Pizza',
 			slug: 'dodo-pizza',
-			image: 'dodopizza image',
+			image: '/images/DodoPizza.png',
 			cuisines: {
 				connect: [{ id: italianCuisine.id }],
 			},
@@ -78,7 +78,7 @@ async function main() {
 		data: {
 			name: 'Тануки',
 			slug: 'tanuki',
-			image: 'tanuki image',
+			image: '/images/Tanuki.png',
 			cuisines: {
 				connect: [{ id: japaneseCuisine.id }],
 			},
@@ -89,7 +89,7 @@ async function main() {
 		data: {
 			name: 'Хинкали Point',
 			slug: 'hinkali-point',
-			image: 'hinkali image',
+			image: '/images/HinkaliPoint.png',
 			cuisines: {
 				connect: [{ id: georgianCuisine.id }],
 			},

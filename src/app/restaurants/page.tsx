@@ -5,7 +5,7 @@ import Link from 'next/link'
 
 export default function HomePage() {
 	const { data, isLoading } = useRestaurants()
-
+	console.log('GDGD')
 	if (isLoading) return <div>Loading...</div>
 
 	return (

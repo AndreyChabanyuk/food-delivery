@@ -2,10 +2,15 @@
 
 import { useRestaurants } from '@/features/restaurant/api/useRestaurants'
 import Link from 'next/link'
+import Image from 'next/image'
+import { useEffect } from 'react'
 
 export default function HomePage() {
+
   const { data, isLoading } = useRestaurants({ limit: 3 })
-  console.log(data)
+  useEffect(() => {
+		console.log(data)
+	}, [data])
   if(isLoading) return <div>Loading...</div>
 
   return (
@@ -16,11 +21,14 @@ export default function HomePage() {
 					<Link
 						key={r.id}
 						href={`/restaurants/${r.slug}`}
-						className='border rounded-xl p-4 hover:shadow'
+						className='border rounded-xl hover:shadow'
 					>
-						
-						<h2 className='font-semibold'>{r.name}</h2>
-						
+						<div className='relative h-[160px] w-full'>
+							<Image src={r.image} alt={r.name} fill className='rounded-t-xl' />
+						</div>
+						<div className='relative h-[63px] w-full bg-secondary'>
+							<h2 className='font-semibold text-white'>{r.name}</h2>
+						</div>
 					</Link>
 				))}
 			</div>
