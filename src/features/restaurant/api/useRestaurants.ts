@@ -1,4 +1,5 @@
 import { getRestaurants } from '@/shared/api/restaurants'
+import { Restaurant } from '@prisma/client'
 import { useQuery } from '@tanstack/react-query'
 
 export function useRestaurants(params?: {
@@ -6,7 +7,7 @@ export function useRestaurants(params?: {
     offset?: number
 }){
     
-    return useQuery({
+    return useQuery<Restaurant[]>({
         queryKey: ['restaurants', params],
         queryFn: () => getRestaurants(params)
     })
