@@ -11,6 +11,7 @@ export default {
 				white: '#FFFFFF',
 				cartPrice: '#028643',
 				policyBackground: '#03081F',
+				littleGrey: '#898989',
 			},
 		},
 	},

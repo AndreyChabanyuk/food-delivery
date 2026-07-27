@@ -8,7 +8,7 @@ export default function LocationPicker() {
 			<p className="font-semibold ml-5 mr-2">
 				Regent Street, <span className="underline">A4</span>, A4201, London
 			</p>
-			<Button className="text-secondary hover:underline ">Change Location</Button>
+			<Button className="hover:underline ">Change Location</Button>
 		</section>
 	)
 }

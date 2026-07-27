@@ -5,7 +5,7 @@ import LocationPicker from '@/features/location/components/LocationPicker'
 import { Cart } from '@/features/cart/components/Cart'
 export default function TopBar() {
 	return (
-		<section className='bg-[#F1F1F1] text-[14px] px-6 fixed w-full border border-[#FAFAFA] rounded-b'>
+		<section className='bg-[#F1F1F1] text-[14px] px-6 fixed z-100000 w-full border border-[#FAFAFA] rounded-b'>
 			<div className=' flex justify-between text-[14px]'>
 				<div className='flex items-center mr-30'>
 					<Image className='mr-3' src={discountStarIcon} alt='Скидка' />

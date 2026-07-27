@@ -50,3 +50,19 @@ export async function getRestaurantBySlug(slug: string) {
 		},
 	})
 }
+
+export async function getRestaurantsByCategory(categoryName: string){
+	return prisma.restaurant.findMany({
+		where: {
+			menus: {
+				some: {
+					categories: {
+						some: {
+							name: categoryName
+						}
+					}
+				}
+			}
+		}
+	})
+}

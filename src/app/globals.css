@@ -17,13 +17,21 @@
 	--color-white: #FFFFFF;
 	--color-cartPrice: #028643;
 	--color-policyBackground: #03081F;
-
+  --color-littleGrey: #898989;
+  --color-lightGrey: #F5F5F5;
+  --color-secondGrey: #D9D9D9
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+  }
+}
+
+@layer components {
+  .layout-container {
+    margin-bottom: 7rem
   }
 }
 

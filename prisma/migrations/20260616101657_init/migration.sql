@@ -51,6 +51,7 @@ CREATE TABLE "MenuCategory" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "position" INTEGER NOT NULL,
+    "image" TEXT,
     "menuId" TEXT NOT NULL,
 
     CONSTRAINT "MenuCategory_pkey" PRIMARY KEY ("id")

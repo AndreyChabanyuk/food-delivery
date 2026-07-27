@@ -45,6 +45,13 @@ model Cuisine {
   restaurants Restaurant[]
 }
 
+model Category {
+  id String @id @default(cuid())
+  name String @unique
+  slug String @unique
+  menuCategories MenuCategory[]
+}
+
 
 model Restaurant {
   id    String @id @default(cuid())
@@ -88,17 +95,23 @@ model Menu {
 
 model MenuCategory {
   id String @id @default(cuid())
+
   name String
   position Int
+  image String?
 
   menuId String
   menu Menu @relation(fields: [menuId], references: [id])
 
+  categoryId String?
+  category Category? @relation(fields: [categoryId], references: [id])
+
   items MenuItem[]
 
-  @@unique([menuId, name])
+  @@unique([menuId, categoryId])
   @@unique([menuId, position])
   @@index([menuId])
+  @@index([categoryId])
 }
 
 model MenuItem {
@@ -142,6 +155,8 @@ model ModifierGroup {
   maxSelect Int
 
   modifiers Modifier[]
+
+  @@index([variantId])
 }
 
 
@@ -155,6 +170,7 @@ model Modifier {
   group ModifierGroup @relation(fields: [groupId], references: [id])
 
   orderItemModifiers OrderItemModifier[]
+  @@index([groupId])
 }
 
 
@@ -167,6 +183,8 @@ model ItemAvailability {
   dayOfWeek Int
   startTime String
   endTime String
+
+  @@index([itemId])
 }
 
 
@@ -228,6 +246,9 @@ model OrderItemModifier {
 
   name String
   price Int
+
+  @@index([orderItemId])
+  @@index([modifierId])
 }
 
 model Review {

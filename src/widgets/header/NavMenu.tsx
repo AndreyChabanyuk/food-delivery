@@ -14,7 +14,7 @@ export default function NavMenu() {
 					label: 'Главная страница',
 				},
 				{
-					href: '/restaurants/',
+					href: '/restaurants',
 					label: 'Обзор меню',
 				},
 				{
