@@ -16,6 +16,7 @@ export default function PhoneInput({className, placeholder, error, value, onChan
              <IMaskInput 
                 mask="+7 (000) 000-00-00" 
                 name={name}
+                lazy={false}
                 unmask={true}
                 value={value}
                 onAccept={(value: string) => { console.log(value) 

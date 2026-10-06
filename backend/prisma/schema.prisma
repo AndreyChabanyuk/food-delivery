@@ -222,9 +222,21 @@ model User {
   password  String
   createdAt DateTime @default(now())
   role      Role     @default(USER)
+  emailVerified Boolean @default(false)
 
   orders  Order[]
   reviews Review[]
+}
+
+model PendingRegistration {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  fullName     String
+  passwordHash String
+  codeHash     String   @unique
+  expiresAt    DateTime
+  attempts     Int      @default(0)
+  createdAt    DateTime @default(now())
 }
 
 model Order {
@@ -289,6 +301,18 @@ model Review {
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
 
   @@unique([userId, restaurantId])
+}
+
+
+model VerificationCode {
+  id        String   @id @default(cuid())
+  phone     String
+  codeHash  String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  attempts  Int      @default(0)
+
+  @@index([phone])
 }
 
 

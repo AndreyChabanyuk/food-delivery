@@ -21,8 +21,8 @@ export function CardHowWork({ items }: Props) {
 			{items.map(item => {
 				const Icon = item.image
 				return (
-					<section key={item.id} className='flex flex-col justify-between items-center pt-8.5 pb-6.75 pl-6.75 pr-5 w-59.5 rounded-xl text-primary  bg-secondGrey'>
-						<Heading level='h2' className='text-2xl font-bold mb-4 text-center'>
+					<section key={item.id} className='flex min-w-0 w-full flex-col items-center justify-between rounded-xl bg-secondGrey p-5 text-primary sm:p-6 last:min-[1024px]:col-span-2 justify-self-center last:min-[1400px]:col-span-1'>
+						<Heading level='h2' className='mb-4 text-center text-base font-bold sm:text-[18px]'>
 							{item.title}
 						</Heading>
 						<Link href='/' className="mb-3" >

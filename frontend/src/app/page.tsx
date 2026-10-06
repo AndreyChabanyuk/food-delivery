@@ -6,6 +6,7 @@ import { PopularCategories } from '@/features/categories/components/PopularCateg
 import { About } from '@/widgets/About'
 
 
+
 export default function HomePage() {
 
 

@@ -37,11 +37,11 @@ export function Partner() {
 			<section> 
 				<motion.div initial={{opacity: 0, y: 30}} whileInView={{opacity: 1, y: 0}} transition={{duration: 0.6, ease: "easeOut"}} viewport={{once: true}}
 				variants={{hidden: {opacity: 0, y: 40}, visible: {opacity: 1, y: 0, transition: {duration: 0.5, ease: "easeOut"}}}}
-				className='flex justify-between'>
-					<div className='flex-[50%]'>
+				className='flex min-w-0 flex-col gap-8 lg:flex-row lg:items-center'>
+					<div className='min-w-0 w-full lg:flex-1'>
 						<Heading
 							level='h1'
-							className='text-4xl font-semibold mb-10 leading-tight'
+							className='mb-6 text-3xl font-semibold leading-tight sm:mb-10 sm:text-4xl'
 						>
 							Работайте с нами и развивайте свой бизнес
 						</Heading>
@@ -55,12 +55,12 @@ export function Partner() {
 							<ArrowRightIcon />
 						</Button>
 					</div>
-					<div className='flex-[50%]'>
-						<Image src='/images/about/partner/Partners.png' alt='Партнеры' width={552} height={300} />
+					<div className='min-w-0 w-full lg:flex-1'>
+						<Image src='/images/about/partner/Partners.png' alt='Партнеры' width={552} height={300} sizes="(min-width: 1024px) 50vw, calc(100vw - 64px)" className="mx-auto h-auto w-full max-w-[552px]" />
 					</div>
 				</motion.div>
 
-				<motion.div className="flex gap-3 mt-3" initial="hidden" whileInView="visible" viewport={{once: true}} variants={{hidden: {}, visible: {transition: {staggerChildren: 0.15}}}}>
+				<motion.div className="mt-6 grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-3" initial="hidden" whileInView="visible" viewport={{once: true}} variants={{hidden: {}, visible: {transition: {staggerChildren: 0.15}}}}>
 					{data.map((item) => (
 						<motion.div key={item.title} variants={{hidden: {opacity: 0, y: 40}, visible: {opacity: 1, y: 0, transition: {duration: 0.5, ease: "easeOut"}}}}>
 						<PartnerBenefitCard  key={item.title} {...item}/> 
@@ -69,7 +69,7 @@ export function Partner() {
 					
 				</motion.div>
 			</section>
-      		<ModalWindow className='bg-secondBackground p-7 border rounded-3xl w-137.5 lg:max-w-2xl xl:max-w-3xl max-h-[75vh] overflow-y-auto' open={isOpen}>
+	      	<ModalWindow className='w-[calc(100vw-2rem)] max-w-137.5 overflow-y-auto rounded-3xl border bg-secondBackground p-5 sm:p-7 max-h-[75vh]' open={isOpen}>
         		{success ? (<SuccessWindow label="Ваша заявка успешно отправлена" imgUrl='/public/images/about/partner/SuccessDone.png'/>) : (<> <div className='flex justify-between items-center mb-5' >
 					<Heading level="h2" className="text-3xl">Стать партнером</Heading>
 					<Button onClick={() => toggleModal(false)} variant="icon">

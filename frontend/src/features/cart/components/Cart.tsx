@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import { useCartStore } from '../store/cart.store'
-import CartBasketIcon from '@/shared/ui/icons/CartBasketIcon'
+import CartIcon from '@/shared/assets/icons/CartIcon.svg'
+import Image from 'next/image'
+import CartBasketIcon from '@/shared/ui/icons/CartBasketIcon';
 
 export function Cart() {
     const items = useCartStore((s) => s.items)
@@ -31,23 +33,11 @@ export function Cart() {
     return (
 			<section
 				onClick={() => openCart()}
-				className='bg-cartPrice shadow-lg text-white rounded-b-2xl cursor-pointer overflow-hidden transition-all duration-300  absolute top-0 right-6'
+				className='shadow-lg text-white rounded-b-2xl cursor-pointer overflow-hidden transition-all duration-300'
 			>
 				{/* <h2 className='text-xl font-bold border-r border-black  '>Cart</h2> */}
-
-				<div className='flex'>
-					<div className='p-4 border-r border-white'>
-						<CartBasketIcon />
-					</div>
-
-					<div className='p-6 border-r border-white font-bold'>
-						Количество: {totalItem}
-					</div>
-					<div className='p-6 border-r border-white font-bold'>
-						Сумма: {totalPrice}р.
-					</div>
-				</div>
-				<div
+				<CartBasketIcon/>
+				{/* <div
 					className={`transition-all duration-300 ${
 						isOpen ? 'max-h-125 opacity-100' : 'max-h-0 opacity-0'
 					} overflow-hidden`}
@@ -100,7 +90,7 @@ export function Cart() {
 							</div>
 						))}
 					</div>
-				</div>
+				</div> */}
 				{/* {items.map((item, index) => (
 					<div key={index} className='mb-3 border-b pb-2'>
 					

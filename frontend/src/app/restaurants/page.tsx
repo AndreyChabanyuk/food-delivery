@@ -10,7 +10,7 @@ export default function HomePage() {
 
 	return (
 		<section>
-			<h1 className='text-2xl font-bold mb-4'>Popular Restaurants</h1>
+			<h1 className='text-2xl font-bold mb-4'>Популярные рестораны</h1>
 			<div className='grid grid-cols-3 gap-4'>
 				{data && data.map((r: any) => (
 					<Link

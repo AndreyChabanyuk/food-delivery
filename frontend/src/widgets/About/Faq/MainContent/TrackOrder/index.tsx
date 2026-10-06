@@ -11,7 +11,7 @@ export function TrackOrder() {
 					сможете отслеживать статус доставки в реальном времени.
 				</p>
 				<div className='flex justify-center'>
-					<TrackOrderIcons className='w-52.5 h-52.5' />
+					<TrackOrderIcons className='h-auto w-40 sm:w-52.5' />
 				</div>
 			</div>
 		</section>

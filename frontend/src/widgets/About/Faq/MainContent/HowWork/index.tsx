@@ -7,7 +7,7 @@ export function HowWork() {
 
   return (
 		<section>
-			<div className='flex gap-5 justify-center '>
+			<div className='grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2 min-[1400px]:grid-cols-3'>
 				<CardHowWork items={howWorkItems} />
 			</div>
 			<p className="text-center mt-7.75">

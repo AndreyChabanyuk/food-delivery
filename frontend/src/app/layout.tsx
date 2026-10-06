@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from './providers';
 import { Poppins } from 'next/font/google';
-import TopBar from '@/widgets/topbar/TopBar'
 import Header from '@/widgets/header/Header'
+import Footer from "@/widgets/footer";
 
 const poppins = Poppins({
   subsets: ['latin'],
@@ -17,17 +17,19 @@ export const metadata: Metadata = {
 
 export default function RootLayout({
   children,
+  overlay,
 }: Readonly<{
   children: React.ReactNode;
+  overlay: React.ReactNode;
 }>) {
   return (
 		<html lang='ru'>
 			<body className={`${poppins.className} antialiased'`}>
-				<TopBar />
-				<main className='pt-25.75 pl-6 pr-6'>
-					<Header />
-					<Providers>{children}</Providers>
+				<Header />
+				<main className='pt-[160.5px] pb-12.5 layout-container max-[700px]:pt-37.5 max-[482px]:pt-25'>
+					<Providers>{children}{overlay}</Providers>
 				</main>
+            <Footer/>
 			</body>
 		</html>
 	)

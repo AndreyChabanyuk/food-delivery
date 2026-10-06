@@ -6,7 +6,7 @@
     "seed": "tsx prisma/seed.ts"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -17,6 +17,7 @@
     "@prisma/client": "^7.4.2",
     "@tanstack/react-query": "^5.96.2",
     "clsx": "^2.1.1",
+    "embla-carousel-react": "^8.6.0",
     "motion": "^12.42.2",
     "next": "16.1.6",
     "pg": "^8.20.0",

@@ -10,7 +10,7 @@ export async function getRestaurants(params?: {
 
     const url = query ? `/api/restaurants?${query}` : '/api/restaurants'
     const res = await fetch(url)
-
+    console.log(res)
     if(!res.ok){
         throw new Error('Failed to fetch restaurants')
     }

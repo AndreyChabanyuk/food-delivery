@@ -5,9 +5,9 @@ type Props = {
 }
 
 
-export default function HeroCard(){
+export default function HeroCard({className}: Props){
     return (
-			<section className='bg-white w-88.5 rounded-2xl p-4'>
+			<section className={`bg-white w-88.5 rounded-2xl p-4 max-[1291px]:w-60! ${className}`}>
 				<div className='flex items-start justify-between mb-3 '>
 					<LogoIcon className='pt-1' width={58} height={15} />
 					<p className='text-littleGrey text-[12px]'>now</p>

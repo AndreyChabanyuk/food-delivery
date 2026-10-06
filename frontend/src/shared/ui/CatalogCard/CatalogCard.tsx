@@ -3,7 +3,6 @@ import Link from 'next/link'
 import Image from 'next/image'
 import Heading from '@/shared/ui/Heading'
 import { cn } from '@/utils/utils'
-import { useEffect } from 'react'
 import { pluralize } from '@/utils/pluralize'
 
   type Props = {
@@ -18,7 +17,7 @@ const variants = {
 		place: 'justify-center',
 		padding: '',
 		align: 'items-center',
-		height: 'h-15.75'
+		height: 'min-h-16 px-3 py-3'
 	},
 	category: {
 		bg: 'bg-lightGrey',
@@ -39,14 +38,15 @@ export function CatalogCard({ items, variant = 'restaurant'}: Props) {
 		<Link
 			key={items.id}
 			href={`/restaurants/${items.slug}`}
-			className='border  rounded-xl hover:shadow overflow-hidden'
+			className="group block min-w-0 overflow-hidden rounded-xl border border-gray-200 transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
 		>
-			<div className='relative h-50 w-full'>
+			<div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
 				<Image
 					src={items.image}
 					alt={items.name}
 					fill
-					className='rounded-t-xl'
+					sizes="(min-width: 900px) 33vw, (min-width: 560px) 50vw, 100vw"
+					className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
 				/>
 			</div>
 			<div
@@ -63,7 +63,8 @@ export function CatalogCard({ items, variant = 'restaurant'}: Props) {
 					<Heading
 						level='h3'
 						className={cn(
-							'text-[18px] font-extrabold',
+							'font-extrabold leading-snug [overflow-wrap:anywhere]',
+							variant === 'restaurant' ? 'text-center text-base sm:text-lg' : 'text-[18px]',
 							styles.text,
 							styles.textShadow,
 						)}

@@ -21,6 +21,7 @@
   --color-littleGrey: #898989;
   --color-lightGrey: #F5F5F5;
   --color-secondGrey: #D9D9D9
+ 
 }
 
 @media (prefers-color-scheme: dark) {
@@ -30,10 +31,17 @@
   }
 }
 
-@layer components {
-  .layout-container {
-    margin-bottom: 7rem
+@utility layout-container {
+  padding-left: 3rem;
+  padding-right: 3rem;
+  @media (max-width: 700px) {
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
+}
+
+@utility layout-bottom {
+  @apply mb-28 
 }
 
 .peer:checked + .check-icon {
