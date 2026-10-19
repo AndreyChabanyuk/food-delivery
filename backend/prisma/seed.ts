@@ -19,6 +19,12 @@ async function main() {
 
     prisma.modifier.deleteMany(),
     prisma.modifierGroup.deleteMany(),
+    prisma.orderCollectionOfferItem.deleteMany(),
+    prisma.orderCollectionOffer.deleteMany(),
+    prisma.orderCollectionItem.deleteMany(),
+    prisma.orderCollection.deleteMany(),
+    prisma.promotionItem.deleteMany(),
+    prisma.promotion.deleteMany(),
     prisma.menuItemVariant.deleteMany(),
     prisma.menuItem.deleteMany(),
     prisma.menuCategory.deleteMany(),
@@ -43,31 +49,85 @@ async function main() {
     data: {
       name: 'Бургеры',
       slug: 'burgers',
+      image: '/images/categories/icons/burger.svg',
+      showOnHome: true,
+      position: 0,
     },
   });
   const drinksCategory = await prisma.category.create({
     data: {
       name: 'Напитки',
       slug: 'drinks',
+      image: '/images/categories/icons/drinks.svg',
+      showOnHome: true,
+      position: 8,
     },
   });
   const dessertsCategory = await prisma.category.create({
     data: {
       name: 'Десерты',
       slug: 'desserts',
+      image: '/images/categories/icons/sweets.svg',
+      showOnHome: true,
+      position: 9,
     },
   });
   const pizzaCategoryGlobal = await prisma.category.create({
     data: {
       name: 'Пиццы',
       slug: 'pizza',
+      image: '/images/categories/icons/pizza.svg',
+      showOnHome: true,
+      position: 1,
     },
   });
   const rollsCategoryGlobal = await prisma.category.create({
     data: {
       name: 'Роллы',
       slug: 'rolls',
+      image: '/images/categories/icons/sushi-rolls.svg',
+      showOnHome: true,
+      position: 2,
     },
+  });
+  await prisma.category.createMany({
+    data: [
+      {
+        name: 'Готовая еда',
+        slug: 'prepared-food',
+        image: '/images/categories/icons/prepared-food.svg',
+        showOnHome: true,
+        position: 3,
+      },
+      {
+        name: 'Овощи и фрукты',
+        slug: 'fruit-and-vegetables',
+        image: '/images/categories/icons/fruit-and-vegetables.svg',
+        showOnHome: true,
+        position: 4,
+      },
+      {
+        name: 'Молоко, яйца и сыр',
+        slug: 'dairy-eggs-cheese',
+        image: '/images/categories/icons/dairy-eggs-cheese.svg',
+        showOnHome: true,
+        position: 5,
+      },
+      {
+        name: 'Хлеб и выпечка',
+        slug: 'bread-and-bakery',
+        image: '/images/categories/icons/bread-and-bakery.svg',
+        showOnHome: true,
+        position: 6,
+      },
+      {
+        name: 'Мясо и рыба',
+        slug: 'meat-and-fish',
+        image: '/images/categories/icons/meat-and-fish.svg',
+        showOnHome: true,
+        position: 7,
+      },
+    ],
   });
   const snacksSaladsCategory = await prisma.category.create({
     data: {
@@ -139,11 +199,16 @@ async function main() {
   });
   /* Рестораны */
 
-  const mcdonalds = await prisma.restaurant.create({
+  const vkusnoITochka = await prisma.restaurant.create({
     data: {
       name: 'McDonalds',
-      slug: 'mcdonalds',
-      image: '/images/restaurants/VkusnoITochka.png',
+      slug: 'vkusno-i-tochka',
+      image: '/images/restaurants/VkusnoITochka.svg',
+      rating: 4.8,
+      ratingCount: 12000,
+      deliveryMinMinutes: 20,
+      deliveryMaxMinutes: 30,
+      tags: ['Бургеры', 'Картошка', 'Напитки'],
       cuisines: {
         connect: [{ id: americanCuisine.id }],
       },
@@ -153,7 +218,12 @@ async function main() {
     data: {
       name: 'Dodo Pizza',
       slug: 'dodo-pizza',
-      image: '/images/restaurants/DodoPizza.png',
+      image: '/images/restaurants/DodoPizza.svg',
+      rating: 4.7,
+      ratingCount: 8000,
+      deliveryMinMinutes: 25,
+      deliveryMaxMinutes: 35,
+      tags: ['Пицца', 'Закуски', 'Напитки'],
       cuisines: {
         connect: [{ id: italianCuisine.id }],
       },
@@ -163,7 +233,12 @@ async function main() {
     data: {
       name: 'Тануки',
       slug: 'tanuki',
-      image: '/images/restaurants/Tanuki.png',
+      image: '/images/restaurants/TanukiAppIcon.webp',
+      rating: 4.8,
+      ratingCount: 6000,
+      deliveryMinMinutes: 30,
+      deliveryMaxMinutes: 40,
+      tags: ['Суши', 'Роллы', 'WOK'],
       cuisines: {
         connect: [{ id: japaneseCuisine.id }],
       },
@@ -175,53 +250,99 @@ async function main() {
       name: 'Хинкали Point',
       slug: 'hinkali-point',
       image: '/images/restaurants/HinkaliPoint.png',
+      rating: 4.6,
+      ratingCount: 4000,
+      deliveryMinMinutes: 30,
+      deliveryMaxMinutes: 40,
+      tags: ['Хинкали', 'Грузинская кухня'],
       cuisines: {
         connect: [{ id: georgianCuisine.id }],
       },
     },
   });
+
+  const sushiWok = await prisma.restaurant.create({
+    data: {
+      name: 'Суши Вок',
+      slug: 'sushi-wok',
+      image: '/images/restaurants/SushiWok.svg',
+      rating: 4.7,
+      ratingCount: 3200,
+      deliveryMinMinutes: 25,
+      deliveryMaxMinutes: 40,
+      tags: ['Суши', 'Роллы', 'WOK'],
+      cuisines: { connect: [{ id: japaneseCuisine.id }] },
+    },
+  });
+  const burgerKing = await prisma.restaurant.create({
+    data: {
+      name: 'Бургер Кинг',
+      slug: 'burger-king',
+      image: '/images/restaurants/BurgerKing.svg',
+      rating: 4.6,
+      ratingCount: 5100,
+      deliveryMinMinutes: 25,
+      deliveryMaxMinutes: 40,
+      tags: ['Бургеры', 'Картофель', 'Закуски'],
+      cuisines: { connect: [{ id: americanCuisine.id }] },
+    },
+  });
+  const rostics = await prisma.restaurant.create({
+    data: {
+      name: 'Ростикс',
+      slug: 'rostics',
+      image: '/images/restaurants/Rostics.svg',
+      rating: 4.5,
+      ratingCount: 4300,
+      deliveryMinMinutes: 25,
+      deliveryMaxMinutes: 40,
+      tags: ['Курица', 'Бургеры', 'Картофель'],
+      cuisines: { connect: [{ id: americanCuisine.id }] },
+    },
+  });
+
   /* Время работы */
 
   await prisma.restaurantHours.createMany({
     data: [
       {
-        restaurantId: mcdonalds.id,
+        restaurantId: vkusnoITochka.id,
         dayOfWeek: 1,
         openTime: '09:00',
         closeTime: '00:00',
       },
       {
-        restaurantId: mcdonalds.id,
+        restaurantId: vkusnoITochka.id,
         dayOfWeek: 2,
         openTime: '09:00',
         closeTime: '00:00',
       },
       {
-        restaurantId: mcdonalds.id,
+        restaurantId: vkusnoITochka.id,
         dayOfWeek: 3,
         openTime: '09:00',
         closeTime: '00:00',
       },
       {
-        restaurantId: mcdonalds.id,
+        restaurantId: vkusnoITochka.id,
         dayOfWeek: 4,
         openTime: '09:00',
         closeTime: '00:00',
       },
       {
-        restaurantId: mcdonalds.id,
+        restaurantId: vkusnoITochka.id,
         dayOfWeek: 5,
         openTime: '09:00',
         closeTime: '00:00',
       },
       {
-        restaurantId: mcdonalds.id,
+        restaurantId: vkusnoITochka.id,
         dayOfWeek: 6,
         openTime: '10:00',
         closeTime: '02:00',
       },
       {
-        restaurantId: mcdonalds.id,
+        restaurantId: vkusnoITochka.id,
         dayOfWeek: 7,
         openTime: '10:00',
         closeTime: '02:00',
@@ -375,7 +496,7 @@ async function main() {
   const mcMainMenu = await prisma.menu.create({
     data: {
       name: 'Основное меню',
-      restaurantId: mcdonalds.id,
+      restaurantId: vkusnoITochka.id,
     },
   });
 
@@ -391,7 +512,7 @@ async function main() {
       name: 'Кола со вкусом вишни',
       description:
         'Прохладительный газированный напиток на основе Колы с добавлением сиропа со вкусом вишни.',
-      image: 'url',
+      image: '/images/categories/Drinks.png',
       categoryId: newItemsMcDonalds.id,
     },
   });
@@ -464,7 +585,7 @@ async function main() {
       name: 'Биг хит',
       description:
         'Легендарный бургер с двумя рублеными бифштексами из 100% говядины, маринованными огурчиками, свежим салатом «Айсберг», ломтиком плавленого сыра Чеддер и специальным соусом «Биг Хит» на новой булочке с двумя видами кунжута',
-      image: 'url',
+      image: '/images/categories/Burgers.png',
       categoryId: burgersMcDonalds.id,
     },
   });
@@ -600,7 +721,7 @@ async function main() {
       name: 'Картофель Фри',
       description:
         'Вкусные, обжаренные в растительном фритюре и слегка посоленные палочки картофеля.',
-      image: 'url',
+      image: '/images/categories/Hashbrown.png',
       categoryId: snacksMcDonalds.id,
     },
   });
@@ -656,11 +777,11 @@ async function main() {
       name: 'Салат Цезарь',
       description:
         'Хрустящие листья салата айсберг, сочные томаты черри, тертый сыр пармезан и нежнейшие куриные стрипсы.',
-      image: 'url',
+      image: '/images/categories/Salads.png',
       categoryId: snacksMcDonalds.id,
     },
   });
-  await prisma.menuItemVariant.create({
+  const caesarSaladVariant = await prisma.menuItemVariant.create({
     data: {
       name: 'Стандарт',
       price: 235,
@@ -816,11 +937,11 @@ async function main() {
       name: 'Пирожок Клубника со сливками',
       description:
         'Хрустящий пирожок с сочной начинкой из спелой клубники и нежного сливочного кремчиза',
-      image: 'url',
+      image: '/images/categories/Deserts.png',
       categoryId: desertsMcDonalds.id,
     },
   });
-  await prisma.menuItemVariant.create({
+  const strawberryCreamPieVariant = await prisma.menuItemVariant.create({
     data: {
       name: 'Стандарт',
       price: 95,
@@ -873,7 +994,7 @@ async function main() {
   const mcBreakfastMenu = await prisma.menu.create({
     data: {
       name: 'Завтрак меню',
-      restaurantId: mcdonalds.id,
+      restaurantId: vkusnoITochka.id,
     },
   });
 
@@ -1117,7 +1238,7 @@ async function main() {
     data: {
       name: 'Филадельфия',
       description: 'Лосось, сливочный сыр, рис',
-      image: 'url',
+      image: '/images/categories/Rolls.jpg',
       categoryId: rollsTanuki.id,
     },
   });
@@ -1191,6 +1312,104 @@ async function main() {
       price: 520,
       menuItemId: teriyakiChicken.id,
     },
+  });
+
+  const sushiWokMenu = await prisma.menu.create({
+    data: { name: 'Основное меню', restaurantId: sushiWok.id },
+  });
+  const sushiWokRolls = await prisma.menuCategory.create({
+    data: {
+      name: 'Роллы',
+      position: 1,
+      menuId: sushiWokMenu.id,
+      image: '/images/categories/Rolls.png',
+      categoryId: rollsCategoryGlobal.id,
+    },
+  });
+  const sushiWokPhiladelphia = await prisma.menuItem.create({
+    data: {
+      name: 'Филадельфия',
+      description: 'Лосось, сливочный сыр и рис.',
+      image: '/images/categories/Rolls.jpg',
+      categoryId: sushiWokRolls.id,
+    },
+  });
+  const sushiWokPhiladelphiaVariant = await prisma.menuItemVariant.create({
+    data: {
+      name: '8 шт',
+      price: 390,
+      menuItemId: sushiWokPhiladelphia.id,
+    },
+  });
+
+  const burgerKingMenu = await prisma.menu.create({
+    data: { name: 'Основное меню', restaurantId: burgerKing.id },
+  });
+  const burgerKingMenuCategory = await prisma.menuCategory.create({
+    data: {
+      name: 'Бургеры и картофель',
+      position: 1,
+      menuId: burgerKingMenu.id,
+      image: '/images/categories/Burgers.png',
+      categoryId: burgersCategory.id,
+    },
+  });
+  const whopper = await prisma.menuItem.create({
+    data: {
+      name: 'Воппер',
+      description: 'Говяжья котлета на булочке с овощами и фирменным соусом.',
+      image: '/images/categories/Burgers.png',
+      categoryId: burgerKingMenuCategory.id,
+    },
+  });
+  const whopperVariant = await prisma.menuItemVariant.create({
+    data: { name: 'Стандарт', price: 429, menuItemId: whopper.id },
+  });
+  const burgerKingFries = await prisma.menuItem.create({
+    data: {
+      name: 'Картофель фри',
+      description: 'Картофельные палочки, обжаренные до золотистой корочки.',
+      image: '/images/categories/Hashbrown.png',
+      categoryId: burgerKingMenuCategory.id,
+    },
+  });
+  const burgerKingFriesVariant = await prisma.menuItemVariant.create({
+    data: { name: 'Средняя порция', price: 149, menuItemId: burgerKingFries.id },
+  });
+
+  const rosticsMenu = await prisma.menu.create({
+    data: { name: 'Основное меню', restaurantId: rostics.id },
+  });
+  const rosticsMenuCategory = await prisma.menuCategory.create({
+    data: {
+      name: 'Бургеры и картофель',
+      position: 1,
+      menuId: rosticsMenu.id,
+      image: '/images/categories/Burgers.png',
+      categoryId: burgersCategory.id,
+    },
+  });
+  const rosticsBurger = await prisma.menuItem.create({
+    data: {
+      name: 'Шефбургер',
+      description: 'Куриная котлета в хрустящей панировке с овощами и соусом.',
+      image: '/images/categories/Burgers.png',
+      categoryId: rosticsMenuCategory.id,
+    },
+  });
+  const rosticsBurgerVariant = await prisma.menuItemVariant.create({
+    data: { name: 'Стандарт', price: 319, menuItemId: rosticsBurger.id },
+  });
+  const rosticsFries = await prisma.menuItem.create({
+    data: {
+      name: 'Картофель фри',
+      description: 'Картофель фри с хрустящей корочкой.',
+      image: '/images/categories/Hashbrown.png',
+      categoryId: rosticsMenuCategory.id,
+    },
+  });
+  const rosticsFriesVariant = await prisma.menuItemVariant.create({
+    data: { name: 'Средняя порция', price: 119, menuItemId: rosticsFries.id },
   });
 
   /* Хинкали меню */
@@ -1269,7 +1488,7 @@ async function main() {
     data: {
       name: 'Пепперони',
       description: 'Колбаса, сыр, томатный соус',
-      image: 'url',
+      image: '/images/categories/Pizza.png',
       categoryId: pizzaCategory.id,
     },
   });
@@ -1321,7 +1540,7 @@ async function main() {
     data: {
       name: 'Хашбрауны',
       description: 'Хрустящие картофельные оладьи',
-      image: 'url',
+      image: '/images/categories/Hashbrown.png',
       categoryId: hashbrownCategory.id,
     },
   });
@@ -1396,7 +1615,7 @@ async function main() {
     data: {
       name: 'Сырники',
       description: 'Классические сырники',
-      image: 'url',
+      image: '/images/categories/Syrniki.png',
       categoryId: syrnikiCategory.id,
     },
   });
@@ -1482,6 +1701,240 @@ async function main() {
       price: 130,
       menuItemId: croissant.id,
     },
+  });
+
+  const colaCherryVariant = await prisma.menuItemVariant.findFirst({
+    where: { menuItemId: colaCherry.id },
+    orderBy: { price: 'asc' },
+  });
+  const frenchFriesVariant = await prisma.menuItemVariant.findFirst({
+    where: { menuItemId: frenchFries.id },
+    orderBy: { price: 'asc' },
+  });
+
+  if (!colaCherryVariant || !frenchFriesVariant) {
+    throw new Error('Не удалось подобрать варианты блюд для акции');
+  }
+
+  const promotionStartsAt = new Date();
+  const promotionEndsAt = new Date(
+    promotionStartsAt.getTime() + 4 * 24 * 60 * 60 * 1000,
+  );
+
+  await prisma.promotion.create({
+    data: {
+      name: 'Скидки до 50%',
+      startsAt: promotionStartsAt,
+      endsAt: promotionEndsAt,
+      items: {
+        create: [
+          {
+            variantId: philadelphiaVariant.id,
+            discountPercent: 25,
+            position: 0,
+          },
+          {
+            variantId: bigHitVariant.id,
+            discountPercent: 30,
+            position: 1,
+          },
+          {
+            variantId: pepperoniVariant.id,
+            discountPercent: 20,
+            position: 2,
+          },
+          {
+            variantId: frenchFriesVariant.id,
+            discountPercent: 15,
+            position: 3,
+          },
+          {
+            variantId: strawberryCreamPieVariant.id,
+            discountPercent: 50,
+            position: 4,
+          },
+          {
+            variantId: colaCherryVariant.id,
+            discountPercent: 20,
+            position: 5,
+          },
+          {
+            variantId: caesarSaladVariant.id,
+            discountPercent: 25,
+            position: 6,
+          },
+        ],
+      },
+    },
+  });
+
+  await prisma.orderCollection.createMany({
+    data: [
+      {
+        slug: 'dinner-for-two',
+        title: 'Ужин на двоих',
+        description: 'Наборы роллов для спокойного вечера вдвоём — выберите ресторан и цену.',
+        budget: 1500,
+        icon: 'people',
+        coverImage: '/images/categories/Rolls.jpg',
+        proteinPer100g: 9.2,
+        fatPer100g: 8.7,
+        carbsPer100g: 24.5,
+        caloriesPer100g: 213,
+        proteinPerServing: 23,
+        fatPerServing: 21.8,
+        carbsPerServing: 61.3,
+        caloriesPerServing: 533,
+        position: 0,
+        restaurantId: tanuki.id,
+      },
+      {
+        slug: 'party-evening',
+        title: 'Вечеринка',
+        description: 'Выберите набор с бургерами и картофелем фри из нескольких заведений.',
+        budget: 5000,
+        icon: 'party',
+        coverImage: '/images/categories/Burgers.png',
+        proteinPer100g: 11.1,
+        fatPer100g: 12.7,
+        carbsPer100g: 23.4,
+        caloriesPer100g: 252,
+        proteinPerServing: 27.8,
+        fatPerServing: 31.8,
+        carbsPerServing: 58.5,
+        caloriesPerServing: 631,
+        position: 1,
+        restaurantId: vkusnoITochka.id,
+      },
+      {
+        slug: 'breakfast-for-week',
+        title: 'Завтрак на неделю',
+        description: 'Сытные завтраки из меню Додо Пицца — набор на семь порций.',
+        budget: 3000,
+        icon: 'breakfast',
+        coverImage: '/images/categories/Syrniki.png',
+        proteinPer100g: 10.3,
+        fatPer100g: 8.9,
+        carbsPer100g: 26.5,
+        caloriesPer100g: 227,
+        proteinPerServing: 20.6,
+        fatPerServing: 17.8,
+        carbsPerServing: 53,
+        caloriesPerServing: 454,
+        position: 2,
+        restaurantId: dodoPizza.id,
+      },
+      {
+        slug: 'after-workout',
+        title: 'После тренировки',
+        description: 'Бургер, салат и напиток из одного ресторана.',
+        budget: 1000,
+        icon: 'fitness',
+        coverImage: '/images/categories/Burgers.png',
+        proteinPer100g: 11.8,
+        fatPer100g: 10.5,
+        carbsPer100g: 19.2,
+        caloriesPer100g: 219,
+        proteinPerServing: 29.5,
+        fatPerServing: 26.3,
+        carbsPerServing: 48,
+        caloriesPerServing: 546,
+        position: 3,
+        restaurantId: vkusnoITochka.id,
+      },
+      {
+        slug: 'office-lunch',
+        title: 'Для офиса',
+        description: 'Три пиццы из Додо Пицца — можно разделить с коллегами.',
+        budget: 2000,
+        icon: 'office',
+        coverImage: '/images/categories/Pizza.png',
+        proteinPer100g: 10.7,
+        fatPer100g: 9.8,
+        carbsPer100g: 27.6,
+        caloriesPer100g: 241,
+        proteinPerServing: 26.8,
+        fatPerServing: 24.5,
+        carbsPerServing: 69,
+        caloriesPerServing: 603,
+        position: 4,
+        restaurantId: dodoPizza.id,
+      },
+    ],
+  });
+
+  const seededCollections = await prisma.orderCollection.findMany({
+    select: { id: true, slug: true },
+  });
+  const collectionIds = Object.fromEntries(
+    seededCollections.map((collection) => [collection.slug, collection.id]),
+  );
+
+  await prisma.orderCollectionItem.createMany({
+    data: [
+      { collectionId: collectionIds["dinner-for-two"], variantId: philadelphiaVariant.id, quantity: 2, position: 0 },
+      { collectionId: collectionIds["party-evening"], variantId: bigHitVariant.id, quantity: 4, position: 0 },
+      { collectionId: collectionIds["party-evening"], variantId: frenchFriesVariant.id, quantity: 4, position: 1 },
+      { collectionId: collectionIds["party-evening"], variantId: colaCherryVariant.id, quantity: 4, position: 2 },
+      { collectionId: collectionIds["party-evening"], variantId: caesarSaladVariant.id, quantity: 2, position: 3 },
+      { collectionId: collectionIds["party-evening"], variantId: strawberryCreamPieVariant.id, quantity: 4, position: 4 },
+      { collectionId: collectionIds['breakfast-for-week'], variantId: syrnikiVariant.id, quantity: 7, position: 0 },
+      { collectionId: collectionIds['breakfast-for-week'], variantId: hashbrownVariant.id, quantity: 7, position: 1 },
+      { collectionId: collectionIds['after-workout'], variantId: chipotleDeluxeVariant.id, quantity: 2, position: 0 },
+      { collectionId: collectionIds['after-workout'], variantId: caesarSaladVariant.id, quantity: 1, position: 1 },
+      { collectionId: collectionIds['after-workout'], variantId: colaCherryVariant.id, quantity: 1, position: 2 },
+      { collectionId: collectionIds['office-lunch'], variantId: pepperoniVariant.id, quantity: 3, position: 0 },
+    ],
+  });
+
+  await prisma.orderCollectionOffer.createMany({
+    data: [
+      { collectionId: collectionIds['dinner-for-two'], restaurantId: tanuki.id, position: 0 },
+      { collectionId: collectionIds['dinner-for-two'], restaurantId: sushiWok.id, position: 1 },
+      { collectionId: collectionIds['party-evening'], restaurantId: vkusnoITochka.id, position: 0 },
+      { collectionId: collectionIds['party-evening'], restaurantId: burgerKing.id, position: 1 },
+      { collectionId: collectionIds['party-evening'], restaurantId: rostics.id, position: 2 },
+      { collectionId: collectionIds['after-workout'], restaurantId: vkusnoITochka.id, position: 0 },
+      { collectionId: collectionIds['after-workout'], restaurantId: burgerKing.id, position: 1 },
+      { collectionId: collectionIds['after-workout'], restaurantId: rostics.id, position: 2 },
+    ],
+  });
+
+  const seededOffers = await prisma.orderCollectionOffer.findMany({
+    select: { id: true, collectionId: true, restaurantId: true },
+  });
+  const offerIds = Object.fromEntries(
+    seededOffers.map((offer) => [`${offer.collectionId}:${offer.restaurantId}`, offer.id]),
+  );
+  const offerId = (collectionSlug: string, restaurantId: string): string => {
+    const id = offerIds[`${collectionIds[collectionSlug]}:${restaurantId}`];
+    if (!id) throw new Error(`Offer not found: ${collectionSlug} / ${restaurantId}`);
+    return id;
+  };
+
+  await prisma.orderCollectionOfferItem.createMany({
+    data: [
+      { offerId: offerId('dinner-for-two', tanuki.id), variantId: philadelphiaVariant.id, quantity: 2, position: 0 },
+      { offerId: offerId('dinner-for-two', sushiWok.id), variantId: sushiWokPhiladelphiaVariant.id, quantity: 2, position: 0 },
+
+      { offerId: offerId('party-evening', vkusnoITochka.id), variantId: bigHitVariant.id, quantity: 4, position: 0 },
+      { offerId: offerId('party-evening', vkusnoITochka.id), variantId: frenchFriesVariant.id, quantity: 4, position: 1 },
+      { offerId: offerId('party-evening', vkusnoITochka.id), variantId: colaCherryVariant.id, quantity: 4, position: 2 },
+      { offerId: offerId('party-evening', vkusnoITochka.id), variantId: caesarSaladVariant.id, quantity: 2, position: 3 },
+      { offerId: offerId('party-evening', vkusnoITochka.id), variantId: strawberryCreamPieVariant.id, quantity: 4, position: 4 },
+      { offerId: offerId('party-evening', burgerKing.id), variantId: whopperVariant.id, quantity: 4, position: 0 },
+      { offerId: offerId('party-evening', burgerKing.id), variantId: burgerKingFriesVariant.id, quantity: 4, position: 1 },
+      { offerId: offerId('party-evening', rostics.id), variantId: rosticsBurgerVariant.id, quantity: 4, position: 0 },
+      { offerId: offerId('party-evening', rostics.id), variantId: rosticsFriesVariant.id, quantity: 4, position: 1 },
+
+      { offerId: offerId('after-workout', vkusnoITochka.id), variantId: chipotleDeluxeVariant.id, quantity: 2, position: 0 },
+      { offerId: offerId('after-workout', vkusnoITochka.id), variantId: caesarSaladVariant.id, quantity: 1, position: 1 },
+      { offerId: offerId('after-workout', vkusnoITochka.id), variantId: colaCherryVariant.id, quantity: 1, position: 2 },
+      { offerId: offerId('after-workout', burgerKing.id), variantId: whopperVariant.id, quantity: 1, position: 0 },
+      { offerId: offerId('after-workout', burgerKing.id), variantId: burgerKingFriesVariant.id, quantity: 1, position: 1 },
+      { offerId: offerId('after-workout', rostics.id), variantId: rosticsBurgerVariant.id, quantity: 1, position: 0 },
+      { offerId: offerId('after-workout', rostics.id), variantId: rosticsFriesVariant.id, quantity: 1, position: 1 },
+    ],
   });
   /* Категории */
 }

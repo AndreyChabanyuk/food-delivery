@@ -11,9 +11,9 @@ import { useState } from "react";
 import Button from "@/shared/ui/Button";
 import CloseIcon from "@/shared/ui/icons/CloseIcon";
 import MenuShow from "@/shared/ui/icons/BurgerMenu/MenuShow";
-import CartBasketIcon from "@/shared/ui/icons/CartBasketIcon";
 import LoginIcon from "@/shared/ui/icons/LoginIcon";
 import LocationIcon from "@/shared/ui/icons/LocationIcon";
+import { Cart } from "@/features/cart/components/Cart";
 
 export default function Header() {
   const searchParams = useSearchParams();
@@ -42,13 +42,6 @@ export default function Header() {
       href: "/restaurants",
       label: "Обзор меню",
       icon: <MenuShow className="max-[482px]:w-10 max-[482px]:h-10" width={50} height={50}/>
-    },
-    {
-      id: "cart",
-      href: "/cart",
-      label: "Корзина",
-      icon: <CartBasketIcon className="max-[482px]:w-10 max-[482px]:h-10" width={50} height={50}/>
-      
     },
     {
       id: "login",
@@ -118,6 +111,7 @@ export default function Header() {
             useCurrentPath
             className="max-[1150px]:hidden"
           />
+          <Cart />
           <div
             className="hidden max-[1150px]:block shrink-0
           

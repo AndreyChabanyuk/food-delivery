@@ -1,49 +1,73 @@
 import { create } from 'zustand'
 
-
-type CartItem = {
-    variantId: string
-    quantity: number
-    modifiers: string[]
-    price: number
+export type CartItem = {
+	variantId: string
+	quantity: number
+	modifiers: string[]
+	price: number
+	name?: string
+	variantName?: string
+	image?: string | null
 }
 
 type CartStore = {
 	items: CartItem[]
-
 	addItem: (item: CartItem) => void
+	addItems: (items: CartItem[]) => void
 	removeItem: (item: CartItem) => void
+	deleteItem: (item: CartItem) => void
 	clearCart: () => void
 }
 
-function isSameItem(a: CartItem, b: CartItem) {
-    return (
-        a.variantId === b.variantId && JSON.stringify(a. modifiers.sort()) === JSON.stringify(b.modifiers.sort())/* Остановился на cart.store.ts заполнении */
-    )
+export function isSameItem(a: CartItem, b: CartItem) {
+	return (
+		a.variantId === b.variantId &&
+		JSON.stringify([...a.modifiers].sort()) === JSON.stringify([...b.modifiers].sort())
+	)
+}
+
+export function getCartItemTotal(item: CartItem) {
+	return item.price * item.quantity
+}
+
+export function getCartTotals(items: CartItem[]) {
+	return items.reduce(
+		(totals, item) => ({
+			count: totals.count + item.quantity,
+			price: totals.price + getCartItemTotal(item),
+		}),
+		{ count: 0, price: 0 },
+	)
+}
+
+function mergeItem(items: CartItem[], incomingItem: CartItem) {
+	const existing = items.find((item) => isSameItem(item, incomingItem))
+	if (!existing) return [...items, incomingItem]
+	return items.map((item) => isSameItem(item, incomingItem)
+		? { ...item, ...incomingItem, quantity: item.quantity + incomingItem.quantity }
+		: item)
 }
 
 export const useCartStore = create<CartStore>((set) => ({
-    items: [],
-    addItem: (item) => 
-        set((state) => {
-            const existing = state.items.find((i) => isSameItem(i, item))
-            if(existing) {
-                return {
-                    items: state.items.map((i) => isSameItem(i, item) ? {...i, quantity: i.quantity + item.quantity} : i),
-                }
-            }
-            return {items: [...state.items, item]}
-        }),
-    removeItem: (item) => 
-        set((state) => {
-            const existing = state.items.find((i) => isSameItem(i, item))
-            if(!existing) return state
-            if(existing.quantity <= 1) {
-                return {
-                    items: state.items.filter((i) => !isSameItem(i, item))
-                }
-            }
-            return { items: state.items.map((i) => isSameItem(i, item) ? {...i, quantity: i.quantity - 1} : i) }
-        }),
-            clearCart: () => set({ items: []})
+	items: [],
+	addItem: (item) => set((state) => ({ items: mergeItem(state.items, item) })),
+	addItems: (incomingItems) => set((state) => ({
+		items: incomingItems.reduce(mergeItem, state.items),
+	})),
+	removeItem: (item) => set((state) => {
+		const existing = state.items.find((current) => isSameItem(current, item))
+		if (!existing) return state
+		if (existing.quantity <= 1) {
+			return { items: state.items.filter((current) => !isSameItem(current, item)) }
+		}
+		return {
+			items: state.items.map((current) => isSameItem(current, item)
+				? { ...current, quantity: current.quantity - 1 }
+				: current),
+		}
+	}),
+	deleteItem: (item) => set((state) => ({
+		items: state.items.filter((current) => !isSameItem(current, item)),
+	})),
+	clearCart: () => set({ items: [] }),
 }))

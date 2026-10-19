@@ -19,10 +19,24 @@ export class RestaurantsService {
     });
   }
 
-  async getRestaurant(id: string) {
+  async getRestaurant(slug: string) {
     const restaurant = await this.prisma.restaurant.findUnique({
       where: {
-        id: id,
+        slug,
+      },
+      include: {
+        menus: {
+          include: {
+            categories: {
+              include: {
+                items: {
+                  where: { isActive: true },
+                  include: { variants: true },
+                },
+              },
+            },
+          },
+        },
       },
     });
     if (!restaurant) {

@@ -7,6 +7,10 @@ import { ConfigModule } from '@nestjs/config';
 import { PartnersModule } from './partners/partners.module';
 import { CategoriesModule } from './categories/categories.module';
 import { AuthModule } from './auth/auth.module';
+import { PromotionsModule } from './promotions/promotions.module';
+import { CollectionsModule } from './collections/collections.module';
+import { OrdersModule } from './orders/orders.module';
+import { OperationsModule } from './operations/operations.module';
 
 @Module({
   imports: [
@@ -18,6 +22,10 @@ import { AuthModule } from './auth/auth.module';
     PartnersModule,
     CategoriesModule,
     AuthModule,
+    PromotionsModule,
+    CollectionsModule,
+    OrdersModule,
+    OperationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

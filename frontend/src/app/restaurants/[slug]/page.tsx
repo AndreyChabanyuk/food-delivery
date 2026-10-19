@@ -6,6 +6,7 @@ import { useCartStore } from '@/features/cart/store/cart.store'
 import { useEffect, useState } from 'react'
 import CloseIcon from '@/shared/ui/icons/CloseIcon'
 import Button from '@/shared/ui/Button'
+import { formatRubles } from '@/utils/formatRubles'
 
 async function getRestaurant(slug: string) {
 	const res = await fetch(`/api/restaurants/${slug}`)
@@ -57,7 +58,7 @@ export default function RestarauntPage() {
 											<div className='font-semibold'>{item.name}</div>
 
 											<div className='text-sm text-gray-500'>
-												{item.variants.map((v: any) => v.price).join(' / ')}
+								{item.variants.map((v: any) => formatRubles(v.price)).join(' / ')}
 											</div>
 										</div>
 									))}
@@ -92,7 +93,7 @@ export default function RestarauntPage() {
 							{selectedItem.variants.map((v: any) => (
 								<div className='flex items-center justify-between' key={v.id}>
 									<h2>
-										{v.name} - {v.price}
+										{v.name} - {formatRubles(v.price)}
 										
 									</h2>
 									<Button
@@ -102,7 +103,10 @@ export default function RestarauntPage() {
 												variantId: v.id,
 												quantity: 1,
 												modifiers: [],
-												price: v.price
+												price: v.price,
+												name: selectedItem.name,
+												variantName: v.name,
+												image: selectedItem.image ?? null,
 											})
 											setSelectedItem(null)
 										}}

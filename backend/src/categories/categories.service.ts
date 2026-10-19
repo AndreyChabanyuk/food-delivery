@@ -6,6 +6,22 @@ import { PrismaService } from '../prisma/prisma.service';
 export class CategoriesService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async getPopularCategories(query: GetCategoriesDto) {
+    return this.prisma.category.findMany({
+      where: { showOnHome: true },
+      take: query?.limit,
+      skip: query?.offset,
+      orderBy: { position: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        image: true,
+        position: true,
+      },
+    });
+  }
+
   async getCategories(query: GetCategoriesDto) {
     const categories = await this.prisma.category.findMany({
       take: query?.limit,

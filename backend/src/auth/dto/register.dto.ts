@@ -26,6 +26,11 @@ export class RegisterDto {
 
   @IsString()
   @IsNotEmpty()
+  @Matches(/^[+\d\s().-]+$/)
+  phone!: string;
+
+  @IsString()
+  @IsNotEmpty()
   @MinLength(6, { message: 'Пароль должен содержать минимум 6 символов' })
   @Matches(/[A-ZА-ЯЁ]/, {
     message: 'Пароль должен содержать хотя бы одну заглавную букву',

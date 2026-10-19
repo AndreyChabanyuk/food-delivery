@@ -27,7 +27,7 @@ export default function LoginForm() {
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     mode: "onChange",
-    defaultValues: { email: "", password: "" },
+    defaultValues: { identifier: "", password: "" },
   });
 
   const onSubmit = (data: LoginFormData) => {
@@ -36,7 +36,7 @@ export default function LoginForm() {
       onSuccess: () => {
         router.replace("/profile");
       },
-      onError: () => setLoginError("Не удалось войти. Проверьте email и пароль."),
+      onError: () => setLoginError("Не удалось войти. Проверьте email или телефон и пароль."),
     });
   };
 
@@ -50,14 +50,18 @@ export default function LoginForm() {
 
       <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
         <label className="flex flex-col gap-2 text-sm font-medium text-secondBackground">
-          Email
-          <Input {...register("email")} type="email" autoComplete="email" placeholder="Введите email" className="h-12 rounded-xl border border-gray-300 px-4 text-base font-normal outline-none transition focus:border-secondary focus:ring-2 focus:ring-secondary/20" error={errors.email?.message} />
+          Email или телефон
+          <Input {...register("identifier")} type="text" autoComplete="username" placeholder="Email или +7 (999) 123-45-67" className="h-12 rounded-xl border border-gray-300 px-4 text-base font-normal outline-none transition focus:border-secondary focus:ring-2 focus:ring-secondary/20" error={errors.identifier?.message} />
         </label>
 
         <label className="flex flex-col gap-2 text-sm font-medium text-secondBackground">
           Пароль
           <Input {...register("password")} type="password" autoComplete="current-password" placeholder="Введите пароль" className="h-12 rounded-xl border border-gray-300 px-4 text-base font-normal outline-none transition focus:border-secondary focus:ring-2 focus:ring-secondary/20" error={errors.password?.message} />
         </label>
+
+        <div className="-mt-2 text-right">
+          <Link href="/authorization/forgot-password" className="text-sm font-medium text-secondary hover:underline">Забыли пароль?</Link>
+        </div>
 
         {loginError && <p role="alert" className="text-sm text-red-600">{loginError}</p>}
         <Button type="submit" disabled={isPending} className="mt-2 min-h-12 rounded-xl bg-secondary px-5 py-3 font-semibold text-white transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">

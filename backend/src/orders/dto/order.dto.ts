@@ -1,0 +1,78 @@
+import {
+  IsArray,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+  MinLength,
+  Validate,
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
+  ValidateNested,
+  IsObject,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class OrderLineDto {
+  @IsString()
+  @MinLength(1)
+  variantId!: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  quantity!: number;
+}
+
+export class OrderItemsDto {
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => OrderLineDto)
+  items!: OrderLineDto[];
+}
+
+@ValidatorConstraint({ name: 'isRussianPhone', async: false })
+class IsRussianPhoneConstraint implements ValidatorConstraintInterface {
+  validate(value: unknown): boolean {
+    if (typeof value !== 'string' || !/^[+\d\s().-]+$/.test(value))
+      return false;
+    const digits = value.replace(/\D/g, '');
+    return (
+      digits.length === 10 || (digits.length === 11 && /^[78]/.test(digits))
+    );
+  }
+
+  defaultMessage(): string {
+    return 'Введите корректный российский номер телефона';
+  }
+}
+
+export class CreateOrderDto extends OrderItemsDto {
+  @IsString() @MinLength(2) customerName!: string;
+  @IsString() @Validate(IsRussianPhoneConstraint) phone!: string;
+  @IsString() @MinLength(2) street!: string;
+  @IsString() @MinLength(1) house!: string;
+  @IsOptional() @IsString() apartment?: string;
+  @IsOptional() @IsString() entrance?: string;
+  @IsOptional() @IsString() comment?: string;
+  @IsString() @MinLength(8) idempotencyKey!: string;
+  @IsIn(['CASH', 'CARD_ON_DELIVERY', 'ONLINE']) paymentMethod!:
+    'CASH' | 'CARD_ON_DELIVERY' | 'ONLINE';
+}
+
+export class YooKassaObjectDto {
+  @IsString()
+  id!: string;
+}
+
+export class YooKassaNotificationDto {
+  @IsString()
+  event!: string;
+
+  @IsObject()
+  @ValidateNested()
+  @Type(() => YooKassaObjectDto)
+  object!: YooKassaObjectDto;
+}

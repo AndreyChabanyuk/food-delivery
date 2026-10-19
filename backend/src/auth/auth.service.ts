@@ -1,7 +1,9 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   InternalServerErrorException,
+  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -14,24 +16,43 @@ import {
 } from 'node:crypto';
 import { promisify } from 'node:util';
 import nodemailer from 'nodemailer';
+import type { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { ConfirmRegistrationDto, RegisterDto } from './dto/register.dto';
+import {
+  RequestPasswordResetDto,
+  ResetPasswordDto,
+} from './dto/password-reset.dto';
 
 const scrypt = promisify(scryptCallback);
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 
-type SessionPayload = { sub: string; email: string; exp: number };
+type SessionPayload = { sub: string; email: string; exp: number; ver?: number };
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   async register(body: RegisterDto) {
     const email = body.email.trim().toLowerCase();
-    if (await this.prisma.user.findUnique({ where: { email } })) {
+    const phone = this.normalizePhone(body.phone);
+    if (
+      (await this.prisma.user.findUnique({ where: { email } })) ||
+      (await this.prisma.user.findUnique({ where: { phone } }))
+    ) {
       throw new ConflictException(
         'Пользователь с таким email уже зарегистрирован',
+      );
+    }
+    const pendingWithPhone = await this.prisma.pendingRegistration.findUnique({
+      where: { phone },
+    });
+    if (pendingWithPhone && pendingWithPhone.email !== email) {
+      throw new ConflictException(
+        'Этот телефон уже используется для другой регистрации',
       );
     }
 
@@ -41,6 +62,7 @@ export class AuthService {
       where: { email },
       create: {
         email,
+        phone,
         fullName: body.fullName.trim(),
         passwordHash,
         codeHash: this.hashRegistrationCode(email, code),
@@ -49,6 +71,7 @@ export class AuthService {
       },
       update: {
         fullName: body.fullName.trim(),
+        phone,
         passwordHash,
         codeHash: this.hashRegistrationCode(email, code),
         expiresAt: new Date(Date.now() + 10 * 60 * 1000),
@@ -106,6 +129,7 @@ export class AuthService {
       await transaction.user.create({
         data: {
           email: pending.email,
+          phone: pending.phone,
           name: pending.fullName,
           password: pending.passwordHash,
           emailVerified: true,
@@ -120,8 +144,14 @@ export class AuthService {
   }
 
   async login(body: LoginDto) {
-    const email = body.email.trim().toLowerCase();
-    const user = await this.prisma.user.findUnique({ where: { email } });
+    const identifier = body.identifier.trim();
+    const user = identifier.includes('@')
+      ? await this.prisma.user.findUnique({
+          where: { email: identifier.toLowerCase() },
+        })
+      : await this.prisma.user.findUnique({
+          where: { phone: this.normalizePhone(identifier) },
+        });
     if (
       !user ||
       !user.emailVerified ||
@@ -144,8 +174,15 @@ export class AuthService {
         sub: user.id,
         email: user.email,
         exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
+        ver: user.sessionVersion,
       }),
-      user: { id: user.id, name: user.name, email: user.email },
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        ...(await this.getUserAccess(user.id, user.role)),
+      },
     };
   }
 
@@ -180,10 +217,129 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({
       where: { id: session.sub },
     });
-    if (!user || !user.emailVerified || user.email !== session.email) {
+    if (
+      !user ||
+      !user.emailVerified ||
+      user.email !== session.email ||
+      (session.ver ?? 0) !== user.sessionVersion
+    ) {
       throw new UnauthorizedException();
     }
-    return { id: user.id, name: user.name, email: user.email };
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      ...(await this.getUserAccess(user.id, user.role)),
+    };
+  }
+
+  private async getUserAccess(userId: string, role: Role) {
+    const [restaurantStaff, courier] = await Promise.all([
+      this.prisma.restaurantStaff.findMany({
+        where: { userId, isActive: true },
+        select: {
+          id: true,
+          role: true,
+          restaurant: { select: { id: true, name: true } },
+        },
+      }),
+      this.prisma.courier.findFirst({
+        where: { userId, isActive: true },
+        select: { id: true },
+      }),
+    ]);
+    return { role, restaurantStaff, courierId: courier?.id ?? null };
+  }
+
+  async requestPasswordReset(body: RequestPasswordResetDto) {
+    const email = body.email.trim().toLowerCase();
+    const genericResponse = {
+      success: true,
+      message:
+        'Если аккаунт с такой почтой существует, мы отправили ссылку для смены пароля.',
+    };
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user || !user.emailVerified) return genericResponse;
+
+    const now = new Date();
+    const currentToken = await this.prisma.passwordResetToken.findUnique({
+      where: { userId: user.id },
+    });
+    if (
+      currentToken &&
+      now.getTime() - currentToken.createdAt.getTime() < 60_000
+    ) {
+      return genericResponse;
+    }
+
+    const token = randomBytes(32).toString('base64url');
+    const tokenHash = this.hashPasswordResetToken(token);
+    const expiresAt = new Date(now.getTime() + 30 * 60 * 1000);
+    await this.prisma.passwordResetToken.upsert({
+      where: { userId: user.id },
+      create: { userId: user.id, tokenHash, expiresAt, createdAt: now },
+      update: { tokenHash, expiresAt, createdAt: now },
+    });
+
+    try {
+      await this.sendPasswordResetEmail(email, token);
+    } catch (error) {
+      this.logger.error('Could not send password reset email', error);
+      await this.prisma.passwordResetToken.deleteMany({
+        where: { userId: user.id, tokenHash },
+      });
+    }
+
+    return genericResponse;
+  }
+
+  async resetPassword(body: ResetPasswordDto) {
+    const tokenHash = this.hashPasswordResetToken(body.token);
+    const resetToken = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+    });
+    if (!resetToken || resetToken.expiresAt <= new Date()) {
+      throw new UnauthorizedException(
+        'Ссылка недействительна или срок её действия истёк. Запросите новую.',
+      );
+    }
+
+    const passwordHash = await this.hashPassword(body.password);
+    await this.prisma.$transaction(async (transaction) => {
+      const currentToken = await transaction.passwordResetToken.findUnique({
+        where: { id: resetToken.id },
+      });
+      if (!currentToken || currentToken.expiresAt <= new Date()) {
+        throw new UnauthorizedException(
+          'Ссылка недействительна или срок её действия истёк. Запросите новую.',
+        );
+      }
+      await transaction.user.update({
+        where: { id: currentToken.userId },
+        data: {
+          password: passwordHash,
+          sessionVersion: { increment: 1 },
+        },
+      });
+      await transaction.passwordResetToken.delete({
+        where: { id: currentToken.id },
+      });
+    });
+
+    return { success: true, message: 'Пароль успешно изменён.' };
+  }
+
+  private normalizePhone(value: string) {
+    const digits = value.replace(/\D/g, '');
+    if (digits.length === 10) return `+7${digits}`;
+    if (digits.length === 11 && digits.startsWith('8')) {
+      return `+7${digits.slice(1)}`;
+    }
+    if (digits.length === 11 && digits.startsWith('7')) return `+${digits}`;
+    throw new BadRequestException(
+      'Введите корректный российский номер телефона',
+    );
   }
 
   get sessionTtlSeconds() {
@@ -217,6 +373,18 @@ export class AuthService {
     }
     return createHmac('sha256', secret)
       .update(`${email}:${code}`)
+      .digest('hex');
+  }
+
+  private hashPasswordResetToken(token: string) {
+    const secret = process.env.JWT_SECRET;
+    if (!secret || secret.length < 32) {
+      throw new InternalServerErrorException(
+        'JWT_SECRET должен быть задан и содержать не менее 32 символов',
+      );
+    }
+    return createHmac('sha256', secret)
+      .update(`password-reset:${token}`)
       .digest('hex');
   }
 
@@ -265,6 +433,38 @@ export class AuthService {
       subject: 'Код подтверждения регистрации',
       text: `Ваш код подтверждения: ${code}. Он действует 10 минут.`,
       html: `<p>Ваш код подтверждения:</p><p style="font-size:28px;font-weight:bold;letter-spacing:8px">${code}</p><p>Код действует 10 минут.</p>`,
+    });
+  }
+
+  private async sendPasswordResetEmail(email: string, token: string) {
+    const {
+      SMTP_HOST,
+      SMTP_PORT,
+      SMTP_USER,
+      SMTP_PASSWORD,
+      MAIL_FROM,
+      APP_URL,
+    } = process.env;
+    if (!SMTP_HOST || !SMTP_PORT || !MAIL_FROM) {
+      throw new Error('SMTP settings are missing');
+    }
+    const baseUrl = (APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
+    const resetUrl = `${baseUrl}/authorization/reset-password?token=${encodeURIComponent(token)}`;
+    const transporter = nodemailer.createTransport({
+      host: SMTP_HOST,
+      port: Number(SMTP_PORT),
+      secure: Number(SMTP_PORT) === 465,
+      auth:
+        SMTP_USER && SMTP_PASSWORD
+          ? { user: SMTP_USER, pass: SMTP_PASSWORD }
+          : undefined,
+    });
+    await transporter.sendMail({
+      from: MAIL_FROM,
+      to: email,
+      subject: 'Смена пароля',
+      text: `Чтобы задать новый пароль, откройте ссылку: ${resetUrl}. Ссылка действует 30 минут и может быть использована один раз. Если вы не запрашивали смену пароля, просто проигнорируйте это письмо.`,
+      html: `<p>Мы получили запрос на смену пароля.</p><p><a href="${resetUrl}">Задать новый пароль</a></p><p>Ссылка действует 30 минут и может быть использована один раз.</p><p>Если вы не запрашивали смену пароля, проигнорируйте это письмо.</p>`,
     });
   }
 }

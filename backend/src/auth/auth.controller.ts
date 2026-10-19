@@ -11,6 +11,10 @@ import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { ConfirmRegistrationDto, RegisterDto } from './dto/register.dto';
+import {
+  RequestPasswordResetDto,
+  ResetPasswordDto,
+} from './dto/password-reset.dto';
 
 const SESSION_COOKIE = 'food_delivery_access';
 
@@ -26,6 +30,16 @@ export class AuthController {
   @Post('confirm-registration')
   confirmRegistration(@Body() body: ConfirmRegistrationDto) {
     return this.authService.confirmRegistration(body);
+  }
+
+  @Post('password-reset/request')
+  requestPasswordReset(@Body() body: RequestPasswordResetDto) {
+    return this.authService.requestPasswordReset(body);
+  }
+
+  @Post('password-reset/confirm')
+  resetPassword(@Body() body: ResetPasswordDto) {
+    return this.authService.resetPassword(body);
   }
 
   @Post('login')

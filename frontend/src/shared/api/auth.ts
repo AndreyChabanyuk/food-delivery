@@ -1,7 +1,9 @@
-export type LoginData = { email: string; password: string }
-export type RegistrationData = { fullName: string; email: string; password: string }
+export type LoginData = { identifier: string; password: string }
+export type RegistrationData = { fullName: string; email: string; phone: string; password: string }
 export type ConfirmRegistrationData = { email: string; code: string }
-export type CurrentUser = { id: string; name: string | null; email: string }
+export type RequestPasswordResetData = { email: string }
+export type ResetPasswordData = { token: string; password: string }
+export type CurrentUser = { id: string; name: string | null; email: string; phone: string | null; role: 'USER' | 'ADMIN'; restaurantStaff: { id: string; role: 'MANAGER' | 'KITCHEN'; restaurant: { id: string; name: string } }[]; courierId: string | null }
 
 async function readResponse<T>(response: Response): Promise<T> {
   const body = await response.json().catch(() => ({})) as { message?: string | string[] } & T
@@ -36,6 +38,24 @@ export async function register(data: RegistrationData): Promise<{ success: boole
 
 export async function confirmRegistration(data: ConfirmRegistrationData): Promise<{ success: boolean; message: string }> {
   const response = await fetch('/api/auth/confirm-registration', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  return readResponse(response)
+}
+
+export async function requestPasswordReset(data: RequestPasswordResetData): Promise<{ success: boolean; message: string }> {
+  const response = await fetch('/api/auth/password-reset/request', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  return readResponse(response)
+}
+
+export async function resetPassword(data: ResetPasswordData): Promise<{ success: boolean; message: string }> {
+  const response = await fetch('/api/auth/password-reset/confirm', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),

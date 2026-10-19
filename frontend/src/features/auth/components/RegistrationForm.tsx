@@ -37,7 +37,7 @@ export default function RegistrationForm() {
   } = useForm<RegistrationFormData>({
     resolver: zodResolver(registrationSchema),
     mode: "onChange",
-    defaultValues: { fullName: "", email: "", password: "", confirmPassword: "" },
+    defaultValues: { fullName: "", email: "", phone: "", password: "", confirmPassword: "" },
   });
 
   const password = watch("password") ?? "";
@@ -47,9 +47,9 @@ export default function RegistrationForm() {
   const strengthLabel = level === 3 ? "Хороший пароль" : level === 2 ? "Средний пароль" : "Лёгкий пароль";
   const strengthText = level === 3 ? "text-green-600" : level === 2 ? "text-yellow-600" : "text-red-600";
 
-  const onSubmit = ({ fullName, email, password: submittedPassword }: RegistrationFormData) => {
+  const onSubmit = ({ fullName, email, phone, password: submittedPassword }: RegistrationFormData) => {
     setRequestError("");
-    registerUser({ fullName, email, password: submittedPassword }, {
+    registerUser({ fullName, email, phone, password: submittedPassword }, {
       onSuccess: (result) => {
         setPendingEmail(email.trim().toLowerCase());
         setSuccessMessage(result.message);
@@ -68,9 +68,9 @@ export default function RegistrationForm() {
   };
 
   const onResendCode = () => {
-    const { fullName, email, password: submittedPassword } = getValues();
+    const { fullName, email, phone, password: submittedPassword } = getValues();
     setVerificationError("");
-    registerUser({ fullName, email, password: submittedPassword }, {
+    registerUser({ fullName, email, phone, password: submittedPassword }, {
       onSuccess: (result) => {
         setPendingEmail(email.trim().toLowerCase());
         setVerificationCode("");
@@ -134,6 +134,12 @@ export default function RegistrationForm() {
           <label className="flex flex-col gap-2 text-sm font-medium text-secondBackground">
             Email
             <Input {...register("email")} type="email" autoComplete="email" placeholder="Введите email" className={inputClassName} error={errors.email?.message} />
+          </label>
+
+          <label className="flex flex-col gap-2 text-sm font-medium text-secondBackground">
+            Телефон
+            <Input {...register("phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="+7 (999) 123-45-67" className={inputClassName} error={errors.phone?.message} />
+            <span className="text-xs font-normal text-gray-500">Номер понадобится для входа и связи по заказу.</span>
           </label>
 
           <label className="flex flex-col gap-2 text-sm font-medium text-secondBackground">

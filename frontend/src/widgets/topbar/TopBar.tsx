@@ -2,7 +2,6 @@
 import discountStarIcon from "@/shared/assets/icons/discount-star.png";
 import Image from "next/image";
 import LocationPicker from "@/features/location/components/LocationPicker";
-import { Cart } from "@/features/cart/components/Cart";
 import InputSelect from "@/shared/ui/InputSelect";
 import LoginIcon from "@/shared/ui/icons/LoginIcon";
 import Link from "next/link";
@@ -57,7 +56,6 @@ export default function TopBar() {
             data={languages}
             defaultValue="RU"
           />
-          <Cart />
           <Link href={accountUrl}>
             <LoginIcon />
           </Link>
