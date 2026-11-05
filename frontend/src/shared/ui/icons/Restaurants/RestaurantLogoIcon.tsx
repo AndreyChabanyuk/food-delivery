@@ -7,13 +7,15 @@ type Props = {
 
 export function RestaurantLogoIcon({ name, image }: Props) {
   return (
-    <Image
-      src={image}
-      alt={`${name} логотип`}
-      width={56}
-      height={56}
-      sizes="56px"
-      className="size-14 shrink-0 rounded-xl object-cover"
-    />
+    <span className="flex size-[100px] shrink-0 items-center justify-center rounded-2xl border border-gray-100 bg-white p-2">
+      <Image
+        src={image}
+        alt={`${name} логотип`}
+        width={100}
+        height={100}
+        sizes="84px"
+        className="size-full object-contain"
+      />
+    </span>
   );
 }

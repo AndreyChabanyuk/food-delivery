@@ -4,6 +4,7 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -11,9 +12,12 @@ import {
   createHmac,
   randomBytes,
   randomInt,
+  randomUUID,
   scrypt as scryptCallback,
   timingSafeEqual,
 } from 'node:crypto';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { extname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import nodemailer from 'nodemailer';
 import type { Role } from '@prisma/client';
@@ -29,6 +33,81 @@ const scrypt = promisify(scryptCallback);
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 
 type SessionPayload = { sub: string; email: string; exp: number; ver?: number };
+type UploadedAvatar = {
+  originalname: string;
+  mimetype: string;
+  buffer: Buffer;
+};
+
+const avatarMimeTypes = {
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+} as const;
+const avatarDirectory = resolve(process.cwd(), 'uploads', 'avatars');
+
+function validateAvatar(file: UploadedAvatar) {
+  const extension = extname(file.originalname).toLowerCase();
+  const expectedMimeType =
+    avatarMimeTypes[extension as keyof typeof avatarMimeTypes];
+  if (
+    !expectedMimeType ||
+    (file.mimetype && file.mimetype !== expectedMimeType)
+  ) {
+    throw new BadRequestException(
+      'Неверный формат изображения. Выберите JPG, PNG, SVG или WebP.',
+    );
+  }
+
+  const { buffer } = file;
+  const isJpeg =
+    extension === '.jpg' &&
+    buffer.length >= 3 &&
+    buffer[0] === 0xff &&
+    buffer[1] === 0xd8 &&
+    buffer[2] === 0xff;
+  const isPng =
+    extension === '.png' &&
+    buffer.length >= 8 &&
+    buffer
+      .subarray(0, 8)
+      .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  const isWebp =
+    extension === '.webp' &&
+    buffer.length >= 12 &&
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP';
+  const svg =
+    extension === '.svg'
+      ? buffer
+          .toString('utf8')
+          .replace(/^\uFEFF/, '')
+          .trim()
+      : '';
+  const isSvg =
+    extension === '.svg' &&
+    /^(?:<\?xml[^>]*>\s*)?<svg(?:\s|>)/i.test(svg) &&
+    !/<!doctype|<!entity|<script\b|<foreignobject\b|<iframe\b|<object\b|<embed\b|\bon[a-z]+\s*=|javascript\s*:|<\?xml-stylesheet/i.test(
+      svg,
+    ) &&
+    !/(?:href|xlink:href)\s*=\s*["'](?!#)|url\(\s*["']?(?!#)/i.test(svg);
+
+  if (!isJpeg && !isPng && !isWebp && !isSvg) {
+    throw new BadRequestException(
+      'Неверный формат изображения. Выберите JPG, PNG, SVG или WebP.',
+    );
+  }
+
+  return extension;
+}
+
+function getAvatarFilePath(filename: string) {
+  if (!/^[\da-f-]{36}\.(?:jpg|png|svg|webp)$/i.test(filename)) {
+    throw new NotFoundException('Фото не найдено');
+  }
+  return join(avatarDirectory, filename);
+}
 
 @Injectable()
 export class AuthService {
@@ -39,12 +118,18 @@ export class AuthService {
   async register(body: RegisterDto) {
     const email = body.email.trim().toLowerCase();
     const phone = this.normalizePhone(body.phone);
-    if (
-      (await this.prisma.user.findUnique({ where: { email } })) ||
-      (await this.prisma.user.findUnique({ where: { phone } }))
-    ) {
+    const [existingEmail, existingPhone] = await Promise.all([
+      this.prisma.user.findUnique({ where: { email }, select: { id: true } }),
+      this.prisma.user.findUnique({ where: { phone }, select: { id: true } }),
+    ]);
+    if (existingEmail) {
       throw new ConflictException(
-        'Пользователь с таким email уже зарегистрирован',
+        'Этот email уже зарегистрирован. Войдите или восстановите пароль.',
+      );
+    }
+    if (existingPhone) {
+      throw new ConflictException(
+        'Этот номер телефона уже привязан к аккаунту. Войдите по нему или укажите другой номер.',
       );
     }
     const pendingWithPhone = await this.prisma.pendingRegistration.findUnique({
@@ -181,6 +266,7 @@ export class AuthService {
         name: user.name,
         email: user.email,
         phone: user.phone,
+        avatarUrl: user.avatarUrl,
         ...(await this.getUserAccess(user.id, user.role)),
       },
     };
@@ -230,8 +316,72 @@ export class AuthService {
       name: user.name,
       email: user.email,
       phone: user.phone,
+      avatarUrl: user.avatarUrl,
       ...(await this.getUserAccess(user.id, user.role)),
     };
+  }
+
+  async uploadAvatar(token: string, file: UploadedAvatar) {
+    const currentUser = await this.getCurrentUser(token);
+    if (file.buffer.length > 5 * 1024 * 1024) {
+      throw new BadRequestException(
+        'Размер изображения не должен превышать 5 МБ.',
+      );
+    }
+    const extension = validateAvatar(file);
+    const filename = `${randomUUID()}${extension}`;
+    const avatarUrl = `/api/auth/avatars/${filename}`;
+    const filePath = getAvatarFilePath(filename);
+
+    await mkdir(avatarDirectory, { recursive: true });
+    await writeFile(filePath, file.buffer, { flag: 'wx' });
+    try {
+      await this.prisma.user.update({
+        where: { id: currentUser.id },
+        data: { avatarUrl },
+      });
+    } catch (error) {
+      await rm(filePath, { force: true });
+      throw error;
+    }
+
+    await this.removeStoredAvatar(currentUser.avatarUrl);
+    return { avatarUrl };
+  }
+
+  async deleteAvatar(token: string) {
+    const currentUser = await this.getCurrentUser(token);
+    await this.prisma.user.update({
+      where: { id: currentUser.id },
+      data: { avatarUrl: null },
+    });
+    await this.removeStoredAvatar(currentUser.avatarUrl);
+    return { avatarUrl: null };
+  }
+
+  async readAvatar(filename: string) {
+    const filePath = getAvatarFilePath(filename);
+    try {
+      return {
+        buffer: await readFile(filePath),
+        mimeType:
+          avatarMimeTypes[extname(filename) as keyof typeof avatarMimeTypes],
+      };
+    } catch {
+      throw new NotFoundException('Фото не найдено');
+    }
+  }
+
+  private async removeStoredAvatar(avatarUrl: string | null) {
+    const filename = avatarUrl?.startsWith('/api/auth/avatars/')
+      ? avatarUrl.slice('/api/auth/avatars/'.length)
+      : null;
+    if (!filename) return;
+    try {
+      await rm(getAvatarFilePath(filename), { force: true });
+    } catch {
+      // Keep a failed file cleanup from breaking an otherwise successful profile update.
+    }
   }
 
   private async getUserAccess(userId: string, role: Role) {

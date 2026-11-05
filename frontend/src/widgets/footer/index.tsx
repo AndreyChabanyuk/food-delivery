@@ -66,7 +66,7 @@ export default function Footer() {
             <ul className="flex flex-col gap-3">
               <li><Link className="wrap-break-word hover:underline" href="#">Получить помощь</Link></li>
               <li><Link className="wrap-break-word hover:underline" href="#">Добавьте свой ресторан</Link></li>
-              <li><Link className="wrap-break-word hover:underline" href="#">Регистрация для доставки</Link></li>
+              <li><Link className="wrap-break-word hover:underline" href="/courier/apply">Стать курьером</Link></li>
               <li><Link className="wrap-break-word hover:underline" href="#">Создать бизнес-аккаунт</Link></li>
             </ul>
           </nav>

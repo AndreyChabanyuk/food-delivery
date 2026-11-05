@@ -65,7 +65,7 @@ export function PopularDiscounts() {
   if (!isLoading && !data?.length) return null;
 
   return (
-    <section className="layout-bottom w-full max-w-350">
+    <section className="layout-bottom w-full">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <Heading level="h2" className="text-lg font-bold sm:text-xl">
           Скидки до 50%
@@ -88,7 +88,7 @@ export function PopularDiscounts() {
             ? Array.from({ length: 6 }, (_, index) => (
                 <div
                   key={index}
-                  className="h-[154px] w-[168px] shrink-0 animate-pulse snap-start rounded-xl bg-[#fff1f1] sm:h-[164px] sm:w-[188px]"
+                className="h-[200px] w-[220px] shrink-0 animate-pulse snap-start rounded-2xl bg-[#fff1f1] sm:h-[210px] sm:w-[250px]"
                 />
               ))
             : data?.map((promotion) => (

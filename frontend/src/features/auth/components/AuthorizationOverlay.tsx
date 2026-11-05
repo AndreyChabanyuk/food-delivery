@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import OrderHistory from "@/features/orders/components/OrderHistory";
 import LoginForm from "./LoginForm";
 import RegistrationForm from "./RegistrationForm";
@@ -10,6 +11,7 @@ import { useCurrentUser } from "@/features/auth/api/useCurrentUser";
 import { useLogout } from "@/features/auth/api/useLogout";
 import ForgotPasswordForm from "./ForgotPasswordForm";
 import ResetPasswordForm from "./ResetPasswordForm";
+import ProfileAvatarSettings from "./ProfileAvatarSettings";
 
 function safeReturnPath(value: string | null) {
   if (!value || !value.startsWith("/") || value.startsWith("//")) return "/";
@@ -116,8 +118,19 @@ export default function AuthorizationOverlay() {
         ) : user ? (
           <div className="flex min-h-[27rem] flex-1 flex-col pt-8">
             <header className="flex items-center gap-4 border-b border-gray-100 pb-6 pr-10">
-              <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-lg font-bold text-secondary">
-                {(user.name || user.email).slice(0, 1).toUpperCase()}
+              <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-orange-50 text-lg font-bold text-secondary">
+                {user.avatarUrl ? (
+                  <Image
+                    src={user.avatarUrl}
+                    alt="Фото профиля"
+                    width={56}
+                    height={56}
+                    unoptimized
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  (user.name || user.email).slice(0, 1).toUpperCase()
+                )}
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-secondary">
@@ -135,7 +148,8 @@ export default function AuthorizationOverlay() {
             {(user.role === "ADMIN" || user.restaurantStaff.length > 0 || user.courierId) && (
               <nav aria-label="Рабочие кабинеты" className="flex flex-wrap gap-x-4 gap-y-2 border-b border-gray-100 py-4 text-sm font-medium text-secondary">
                 {user.role === "ADMIN" && <Link href="/admin">Панель администратора</Link>}
-                {user.restaurantStaff.length > 0 && <Link href="/restaurant">Кабинет ресторана</Link>}
+                {user.restaurantStaff.some((staff) => staff.role === 'MANAGER') && <Link href="/restaurant">Кабинет ресторана</Link>}
+                {user.restaurantStaff.some((staff) => staff.role === 'KITCHEN') && <Link href="/kitchen">Кабинет кухни</Link>}
                 {user.courierId && <Link href="/courier">Кабинет курьера</Link>}
               </nav>
             )}
@@ -153,6 +167,7 @@ export default function AuthorizationOverlay() {
                       Контактные данные аккаунта
                     </p>
                   </div>
+                  <ProfileAvatarSettings user={user} />
                   <dl className="divide-y divide-gray-100 px-4 sm:px-5">
                     <div className="grid gap-1 py-4 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4">
                       <dt className="text-sm text-gray-500">Имя</dt>

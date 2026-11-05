@@ -42,7 +42,7 @@ export default function PhoneInput({
         required={required}
         aria-invalid={!!error}
         aria-describedby={error && name ? `${name}-error` : undefined}
-        className={`${className} ${error ? 'border-red-500' : 'border-gray-500'}`}
+        className={`block w-full ${className} ${error ? 'border-red-500' : 'border-gray-500'}`}
         placeholder={placeholder}
       />
       {error && (

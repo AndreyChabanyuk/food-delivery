@@ -1,12 +1,20 @@
 import {
+  BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
+  Headers,
+  Param,
   Post,
   Req,
   Res,
+  StreamableFile,
   UnauthorizedException,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
@@ -77,6 +85,47 @@ export class AuthController {
       });
       return null;
     }
+  }
+
+  @Post('me/avatar')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }),
+  )
+  uploadAvatar(
+    @Headers('cookie') cookie: string | undefined,
+    @UploadedFile()
+    file:
+      { originalname: string; mimetype: string; buffer: Buffer } | undefined,
+  ) {
+    const token = this.readSessionCookie(cookie);
+    if (!token) throw new UnauthorizedException();
+    if (!file) {
+      throw new BadRequestException('Выберите изображение для загрузки.');
+    }
+    return this.authService.uploadAvatar(token, file);
+  }
+
+  @Delete('me/avatar')
+  deleteAvatar(@Headers('cookie') cookie: string | undefined) {
+    const token = this.readSessionCookie(cookie);
+    if (!token) throw new UnauthorizedException();
+    return this.authService.deleteAvatar(token);
+  }
+
+  @Get('avatars/:filename')
+  async getAvatar(
+    @Param('filename') filename: string,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const { buffer, mimeType } = await this.authService.readAvatar(filename);
+    response.set({
+      'Content-Type': mimeType,
+      'Content-Disposition': 'inline',
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+    });
+    return new StreamableFile(buffer);
   }
 
   @Post('logout')

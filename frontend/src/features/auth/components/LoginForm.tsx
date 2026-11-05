@@ -19,6 +19,9 @@ export default function LoginForm() {
   const registrationHref = returnTo
     ? `/authorization/register?next=${encodeURIComponent(returnTo)}`
     : "/authorization/register";
+  const safeReturnTo = returnTo?.startsWith("/") && !returnTo.startsWith("//")
+    ? returnTo
+    : "/profile";
   const [loginError, setLoginError] = useState("");
   const {
     register,
@@ -34,7 +37,7 @@ export default function LoginForm() {
     setLoginError("");
     login(data, {
       onSuccess: () => {
-        router.replace("/profile");
+        router.replace(safeReturnTo);
       },
       onError: () => setLoginError("Не удалось войти. Проверьте email или телефон и пароль."),
     });

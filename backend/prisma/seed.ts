@@ -90,49 +90,13 @@ async function main() {
       position: 2,
     },
   });
-  await prisma.category.createMany({
-    data: [
-      {
-        name: 'Готовая еда',
-        slug: 'prepared-food',
-        image: '/images/categories/icons/prepared-food.svg',
-        showOnHome: true,
-        position: 3,
-      },
-      {
-        name: 'Овощи и фрукты',
-        slug: 'fruit-and-vegetables',
-        image: '/images/categories/icons/fruit-and-vegetables.svg',
-        showOnHome: true,
-        position: 4,
-      },
-      {
-        name: 'Молоко, яйца и сыр',
-        slug: 'dairy-eggs-cheese',
-        image: '/images/categories/icons/dairy-eggs-cheese.svg',
-        showOnHome: true,
-        position: 5,
-      },
-      {
-        name: 'Хлеб и выпечка',
-        slug: 'bread-and-bakery',
-        image: '/images/categories/icons/bread-and-bakery.svg',
-        showOnHome: true,
-        position: 6,
-      },
-      {
-        name: 'Мясо и рыба',
-        slug: 'meat-and-fish',
-        image: '/images/categories/icons/meat-and-fish.svg',
-        showOnHome: true,
-        position: 7,
-      },
-    ],
-  });
   const snacksSaladsCategory = await prisma.category.create({
     data: {
-      name: 'Картофель, снэки и салаты',
+      name: 'Закуски и салаты',
       slug: 'snacks-salads',
+      image: '/images/categories/icons/1f35f.svg',
+      showOnHome: true,
+      position: 5,
     },
   });
   const sousesCategory = await prisma.category.create({
@@ -157,6 +121,9 @@ async function main() {
     data: {
       name: 'Хинкали',
       slug: 'hinkali',
+      image: '/images/categories/HotEat.png',
+      showOnHome: true,
+      position: 6,
     },
   });
   const hashbrownCategoryGlobal = await prisma.category.create({
@@ -201,7 +168,7 @@ async function main() {
 
   const vkusnoITochka = await prisma.restaurant.create({
     data: {
-      name: 'McDonalds',
+      name: 'Вкусно и точка',
       slug: 'vkusno-i-tochka',
       image: '/images/restaurants/VkusnoITochka.svg',
       rating: 4.8,
@@ -490,7 +457,7 @@ async function main() {
 
   /* Меню и Меню категорий */
 
-  /* Меню McDonalds */
+  /* Меню Вкусно — и точка */
 
   // Основное меню
   const mcMainMenu = await prisma.menu.create({
@@ -512,7 +479,7 @@ async function main() {
       name: 'Кола со вкусом вишни',
       description:
         'Прохладительный газированный напиток на основе Колы с добавлением сиропа со вкусом вишни.',
-      image: '/images/categories/Drinks.png',
+      image: '/images/home/cherry-cola.webp',
       categoryId: newItemsMcDonalds.id,
     },
   });
@@ -585,7 +552,7 @@ async function main() {
       name: 'Биг хит',
       description:
         'Легендарный бургер с двумя рублеными бифштексами из 100% говядины, маринованными огурчиками, свежим салатом «Айсберг», ломтиком плавленого сыра Чеддер и специальным соусом «Биг Хит» на новой булочке с двумя видами кунжута',
-      image: '/images/categories/Burgers.png',
+      image: '/images/home/big-hit-burger.webp',
       categoryId: burgersMcDonalds.id,
     },
   });
@@ -721,7 +688,7 @@ async function main() {
       name: 'Картофель Фри',
       description:
         'Вкусные, обжаренные в растительном фритюре и слегка посоленные палочки картофеля.',
-      image: '/images/categories/Hashbrown.png',
+      image: '/images/home/french-fries.webp',
       categoryId: snacksMcDonalds.id,
     },
   });
@@ -777,7 +744,7 @@ async function main() {
       name: 'Салат Цезарь',
       description:
         'Хрустящие листья салата айсберг, сочные томаты черри, тертый сыр пармезан и нежнейшие куриные стрипсы.',
-      image: '/images/categories/Salads.png',
+      image: '/images/home/caesar-salad.webp',
       categoryId: snacksMcDonalds.id,
     },
   });
@@ -937,7 +904,7 @@ async function main() {
       name: 'Пирожок Клубника со сливками',
       description:
         'Хрустящий пирожок с сочной начинкой из спелой клубники и нежного сливочного кремчиза',
-      image: '/images/categories/Deserts.png',
+      image: '/images/home/strawberry-cream-pie.webp',
       categoryId: desertsMcDonalds.id,
     },
   });
@@ -1238,7 +1205,7 @@ async function main() {
     data: {
       name: 'Филадельфия',
       description: 'Лосось, сливочный сыр, рис',
-      image: '/images/categories/Rolls.jpg',
+      image: '/images/home/philadelphia-rolls.webp',
       categoryId: rollsTanuki.id,
     },
   });
@@ -1330,7 +1297,7 @@ async function main() {
     data: {
       name: 'Филадельфия',
       description: 'Лосось, сливочный сыр и рис.',
-      image: '/images/categories/Rolls.jpg',
+      image: '/images/home/philadelphia-rolls.webp',
       categoryId: sushiWokRolls.id,
     },
   });
@@ -1493,13 +1460,18 @@ async function main() {
     },
   });
 
-  const pepperoniVariant = await prisma.menuItemVariant.create({
-    data: {
-      name: 'Средняя',
-      price: 550,
-      menuItemId: pepperoni.id,
-    },
-  });
+  const pepperoniVariants = await Promise.all([
+    prisma.menuItemVariant.create({
+      data: { name: '25 см', price: 450, menuItemId: pepperoni.id },
+    }),
+    prisma.menuItemVariant.create({
+      data: { name: '30 см', price: 550, menuItemId: pepperoni.id },
+    }),
+    prisma.menuItemVariant.create({
+      data: { name: '40 см', price: 850, menuItemId: pepperoni.id },
+    }),
+  ]);
+  const pepperoniVariant = pepperoniVariants[1];
 
   /* 🔥 Modifier: добавить ингредиенты */
 
@@ -1830,7 +1802,7 @@ async function main() {
         description: 'Бургер, салат и напиток из одного ресторана.',
         budget: 1000,
         icon: 'fitness',
-        coverImage: '/images/categories/Burgers.png',
+        coverImage: '/images/home/caesar-salad.webp',
         proteinPer100g: 11.8,
         fatPer100g: 10.5,
         carbsPer100g: 19.2,

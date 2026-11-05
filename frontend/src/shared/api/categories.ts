@@ -1,3 +1,5 @@
+import type { CategoryDetails } from '@/shared/types/category.types'
+
 export async function getCategories(params?: {
 	limit?: number
 	offset?: number
@@ -36,4 +38,9 @@ export async function getPopularCategories(params?: {
 	}
 
 	return res.json()
+}
+export async function getCategory(slug: string): Promise<CategoryDetails> {
+	const response = await fetch(`/api/categories/${encodeURIComponent(slug)}`)
+	if (!response.ok) throw new Error('Не удалось загрузить категорию')
+	return response.json()
 }

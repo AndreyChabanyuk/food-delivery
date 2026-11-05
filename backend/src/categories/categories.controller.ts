@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { GetCategoriesDto } from './dto/get-categories';
 import { CategoriesService } from './categories.service';
 
@@ -9,6 +9,11 @@ export class CategoriesController {
   @Get('popular')
   getPopularCategories(@Query() query: GetCategoriesDto) {
     return this.categoriesService.getPopularCategories(query);
+  }
+
+  @Get(':slug')
+  getCategory(@Param('slug') slug: string) {
+    return this.categoriesService.getCategory(slug);
   }
 
   @Get()

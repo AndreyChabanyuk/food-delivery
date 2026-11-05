@@ -1,9 +1,10 @@
+import type { MenuItemDetails } from '@/shared/types/menu.types'
+
 export async function getRestaurants(params?: {
     limit?: number
     offset?: number
 }) {
     const searchParams = new URLSearchParams()
-    console.log(params)
     if(params?.limit) searchParams.set('limit', String(params.limit))
     if (params?.offset) searchParams.set('offset', String(params.offset))
     const query = searchParams.toString()
@@ -16,4 +17,9 @@ export async function getRestaurants(params?: {
     }
 
     return res.json()
+}
+export async function getMenuItem(restaurantSlug: string, itemId: string): Promise<MenuItemDetails> {
+	const response = await fetch(`/api/restaurants/${encodeURIComponent(restaurantSlug)}/menu-items/${encodeURIComponent(itemId)}`)
+	if (!response.ok) throw new Error('Не удалось загрузить блюдо')
+	return response.json()
 }

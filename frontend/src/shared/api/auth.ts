@@ -3,7 +3,7 @@ export type RegistrationData = { fullName: string; email: string; phone: string;
 export type ConfirmRegistrationData = { email: string; code: string }
 export type RequestPasswordResetData = { email: string }
 export type ResetPasswordData = { token: string; password: string }
-export type CurrentUser = { id: string; name: string | null; email: string; phone: string | null; role: 'USER' | 'ADMIN'; restaurantStaff: { id: string; role: 'MANAGER' | 'KITCHEN'; restaurant: { id: string; name: string } }[]; courierId: string | null }
+export type CurrentUser = { id: string; name: string | null; email: string; phone: string | null; avatarUrl: string | null; role: 'USER' | 'ADMIN'; restaurantStaff: { id: string; role: 'MANAGER' | 'KITCHEN'; restaurant: { id: string; name: string } }[]; courierId: string | null }
 
 async function readResponse<T>(response: Response): Promise<T> {
   const body = await response.json().catch(() => ({})) as { message?: string | string[] } & T
@@ -69,6 +69,25 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   const user = await readResponse<CurrentUser | null>(response)
   if (!user || typeof user.id !== 'string' || typeof user.email !== 'string') return null
   return user
+}
+
+export async function uploadAvatar(file: File): Promise<{ avatarUrl: string }> {
+  const formData = new FormData()
+  formData.append('file', file)
+  const response = await fetch('/api/auth/me/avatar', {
+    method: 'POST',
+    credentials: 'include',
+    body: formData,
+  })
+  return readResponse(response)
+}
+
+export async function deleteAvatar(): Promise<{ avatarUrl: null }> {
+  const response = await fetch('/api/auth/me/avatar', {
+    method: 'DELETE',
+    credentials: 'include',
+  })
+  return readResponse(response)
 }
 
 export async function logout(): Promise<{ success: boolean }> {

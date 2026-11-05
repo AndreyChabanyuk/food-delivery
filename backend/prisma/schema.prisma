@@ -44,6 +44,16 @@ enum RestaurantStaffRole {
   KITCHEN
 }
 
+enum KitchenIssueStatus {
+  OPEN
+  RESOLVED
+}
+
+enum KitchenIssueResolution {
+  CONTINUE
+  CANCEL
+}
+
 enum DeliveryStatus {
   UNASSIGNED
   ASSIGNED
@@ -51,6 +61,26 @@ enum DeliveryStatus {
   PICKED_UP
   DELIVERED
   CANCELLED
+}
+
+enum CourierOfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+}
+
+enum CourierApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum CourierTransport {
+  FOOT
+  BICYCLE
+  SCOOTER
+  CAR
 }
 
 
@@ -127,6 +157,8 @@ model Restaurant {
   orderCollections OrderCollection[]
   orderCollectionOffers OrderCollectionOffer[]
   status RestaurantStatus @default(OPEN)
+  latitude Float?
+  longitude Float?
   reviews   Review[]
 
   @@index([slug])
@@ -197,6 +229,17 @@ model MenuItemVariant {
   id    String @id @default(cuid())
   name  String
   price Int
+
+  proteinPer100g    Float?
+  fatPer100g        Float?
+  carbsPer100g      Float?
+  caloriesPer100g   Float?
+  proteinPerServing Float?
+  fatPerServing     Float?
+  carbsPerServing   Float?
+  caloriesPerServing Float?
+  servingGrams      Float?
+  nutritionSourceUrl String?
 
   menuItemId String
   menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
@@ -357,6 +400,7 @@ model User {
   email     String   @unique
   phone     String?  @unique
   name      String?
+  avatarUrl String?
   password  String
   createdAt DateTime @default(now())
   role      Role     @default(USER)
@@ -368,7 +412,10 @@ model User {
   reviews Review[]
   passwordResetToken PasswordResetToken?
   restaurantStaff RestaurantStaff[]
+  reportedKitchenIssues KitchenIssue[] @relation("KitchenIssueReporter")
+  resolvedKitchenIssues KitchenIssue[] @relation("KitchenIssueResolver")
   courier Courier?
+  courierApplication CourierApplication?
 }
 
 model RestaurantStaff {
@@ -389,9 +436,32 @@ model Courier {
   id        String     @id @default(cuid())
   userId    String     @unique
   isActive  Boolean    @default(true)
+  isOnline  Boolean    @default(false)
+  latitude  Float?
+  longitude Float?
+  locationUpdatedAt DateTime?
   createdAt DateTime   @default(now())
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   deliveries Delivery[]
+  offers CourierOffer[]
+}
+
+model CourierApplication {
+  id               String                   @id @default(cuid())
+  userId           String                   @unique
+  fullName         String
+  phone            String
+  city             String
+  transport        CourierTransport
+  experience       String?
+  comment          String?
+  status           CourierApplicationStatus @default(PENDING)
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  reviewedAt       DateTime?
+  user             User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
 }
 
 model PendingRegistration {
@@ -456,9 +526,29 @@ model Order {
   userId       String?
   items        OrderItem[]
   delivery     Delivery?
+  kitchenIssues KitchenIssue[]
   @@index([restaurantId])
   @@index([userId])
   @@index([orderGroupId])
+}
+
+model KitchenIssue {
+  id             String                 @id @default(cuid())
+  orderId        String
+  order          Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reportedById   String?
+  reportedBy     User?                  @relation("KitchenIssueReporter", fields: [reportedById], references: [id], onDelete: SetNull)
+  resolvedById   String?
+  resolvedBy     User?                  @relation("KitchenIssueResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  reason         String
+  status         KitchenIssueStatus     @default(OPEN)
+  resolution     KitchenIssueResolution?
+  resolutionNote String?
+  openOrderId    String?                @unique
+  createdAt      DateTime               @default(now())
+  resolvedAt     DateTime?
+
+  @@index([orderId, createdAt])
 }
 
 model Delivery {
@@ -473,7 +563,22 @@ model Delivery {
   updatedAt   DateTime       @updatedAt
   order       Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
   courier     Courier?       @relation(fields: [courierId], references: [id], onDelete: SetNull)
+  offers      CourierOffer[]
 
+  @@index([courierId, status])
+}
+
+model CourierOffer {
+  id          String             @id @default(cuid())
+  deliveryId  String
+  courierId   String
+  status      CourierOfferStatus @default(PENDING)
+  offeredAt   DateTime           @default(now())
+  respondedAt DateTime?
+  delivery    Delivery           @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  courier     Courier            @relation(fields: [courierId], references: [id], onDelete: Cascade)
+
+  @@index([deliveryId, status])
   @@index([courierId, status])
 }
 

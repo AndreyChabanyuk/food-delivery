@@ -9,13 +9,13 @@ type Props = {
 export function CategoryCard({ category }: Props) {
   return (
     <Link
-      href="/restaurants"
+      href={`/categories/${category.slug}`}
       role="listitem"
       aria-label={`Перейти к ресторанам: ${category.name}`}
-      className="group flex h-[100px] w-[184px] max-w-[184px] shrink-0 snap-start flex-col items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-1.5 text-center transition hover:border-gray-300 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+      className="group flex h-[150px] w-[276px] max-w-[276px] shrink-0 snap-start flex-col items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-white px-3 text-center transition hover:border-gray-300 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
     >
       <CategoryIcon image={category.image} />
-      <span className="line-clamp-2 text-[11px] font-medium leading-3.5 text-secondBackground">
+      <span className="line-clamp-2 text-base font-medium leading-5 text-secondBackground">
         {category.name}
       </span>
     </Link>

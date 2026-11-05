@@ -49,7 +49,7 @@ button:disabled {
 }
 
 @utility layout-bottom {
-  @apply mb-28 
+  @apply mb-16 
 }
 
 .collection-hero-layout {

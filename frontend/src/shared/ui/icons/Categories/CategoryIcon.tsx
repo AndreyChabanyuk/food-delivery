@@ -10,10 +10,10 @@ export function CategoryIcon({ image }: Props) {
       src={image}
       alt=""
       aria-hidden="true"
-      width={56}
-      height={56}
-      sizes="56px"
-      className="size-14 shrink-0 object-contain"
+      width={84}
+      height={84}
+      sizes="84px"
+      className="size-[84px] shrink-0 object-contain"
     />
   );
 }

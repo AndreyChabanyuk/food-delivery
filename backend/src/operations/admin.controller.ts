@@ -16,6 +16,8 @@ import {
   RegisterCourierDto,
   UpdateRestaurantOrderStatusDto,
   UpdateRestaurantStatusDto,
+  UpdateRestaurantLocationDto,
+  ReviewCourierApplicationDto,
 } from './operations.dto';
 import { requireAdmin } from './session-auth';
 
@@ -56,6 +58,20 @@ export class AdminController {
     return this.operations.updateRestaurantStatus(restaurantId, body.status);
   }
 
+  @Patch('restaurants/:restaurantId/location')
+  async updateRestaurantLocation(
+    @Param('restaurantId') restaurantId: string,
+    @Body() body: UpdateRestaurantLocationDto,
+    @Headers('cookie') cookie?: string,
+  ) {
+    await requireAdmin(this.auth, cookie);
+    return this.operations.updateRestaurantLocation(
+      restaurantId,
+      body.latitude,
+      body.longitude,
+    );
+  }
+
   @Delete('restaurants/:restaurantId/staff/:staffId')
   async removeStaff(
     @Param('restaurantId') restaurantId: string,
@@ -73,6 +89,16 @@ export class AdminController {
   ) {
     await requireAdmin(this.auth, cookie);
     return this.operations.registerCourier(body.email);
+  }
+
+  @Patch('courier-applications/:applicationId')
+  async reviewCourierApplication(
+    @Param('applicationId') applicationId: string,
+    @Body() body: ReviewCourierApplicationDto,
+    @Headers('cookie') cookie?: string,
+  ) {
+    await requireAdmin(this.auth, cookie);
+    return this.operations.reviewCourierApplication(applicationId, body);
   }
 
   @Delete('couriers/:courierId')

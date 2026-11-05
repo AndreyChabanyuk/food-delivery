@@ -13,6 +13,10 @@ export class RestaurantsController {
   getRestaurantsByCategoryName(@Param('slug') categorySlug: string) {
     return this.restaurantsService.getRestaurantsByCategoryName(categorySlug);
   }
+  @Get(':slug/menu-items/:itemId')
+  getMenuItem(@Param('slug') slug: string, @Param('itemId') itemId: string) {
+    return this.restaurantsService.getMenuItem(slug, itemId);
+  }
   @Get(':slug')
   getRestaurant(@Param('slug') slug: string) {
     return this.restaurantsService.getRestaurant(slug);

@@ -16,7 +16,7 @@ export function PopularRestaurants() {
   // };
 
   return (
-    <section className="mb-4 w-full max-w-350">
+    <section className="layout-bottom w-full">
       <div className="mb-3 flex items-center justify-between gap-4">
         <Heading level="h2" className="text-lg font-bold sm:text-xl">
           Популярные рестораны
@@ -35,13 +35,13 @@ export function PopularRestaurants() {
           ref={railRef}
           role="list"
           aria-label="Список популярных ресторанов"
-          className="flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {isLoading
             ? Array.from({ length: 5 }, (_, index) => (
                 <div
                   key={index}
-                  className="h-24 w-52 shrink-0 animate-pulse snap-start rounded-xl border border-gray-200 bg-gray-100"
+                  className="h-42 w-[360px] shrink-0 animate-pulse snap-start rounded-2xl border border-gray-200 bg-gray-100"
                 />
               ))
             : data?.map((restaurant) => (

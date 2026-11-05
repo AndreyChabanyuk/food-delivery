@@ -45,6 +45,22 @@ export class RestaurantsService {
     return restaurant;
   }
 
+  async getMenuItem(restaurantSlug: string, itemId: string) {
+    const item = await this.prisma.menuItem.findFirst({
+      where: {
+        id: itemId,
+        isActive: true,
+        category: { menu: { restaurant: { slug: restaurantSlug } } },
+      },
+      include: {
+        category: { include: { menu: { include: { restaurant: true } } } },
+        variants: { orderBy: { price: 'asc' } },
+      },
+    });
+    if (!item) throw new NotFoundException('Блюдо не найдено');
+    return item;
+  }
+
   async getRestaurantsByCategoryName(categorySlug: string) {
     return this.prisma.restaurant.findMany({
       where: {

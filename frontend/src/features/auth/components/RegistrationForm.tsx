@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import Button from "@/shared/ui/Button";
 import Input from "@/shared/ui/Input";
+import PhoneInput from "@/shared/ui/PhoneInput";
 import { useRegister } from "@/features/auth/api/useRegister";
 import { useVerifyRegistration } from "@/features/auth/api/useVerifyRegistration";
 import { registrationSchema } from "./schema";
@@ -30,6 +31,7 @@ export default function RegistrationForm() {
   const [isVerified, setIsVerified] = useState(false);
   const {
     register,
+    control,
     handleSubmit,
     watch,
     getValues,
@@ -138,7 +140,23 @@ export default function RegistrationForm() {
 
           <label className="flex flex-col gap-2 text-sm font-medium text-secondBackground">
             Телефон
-            <Input {...register("phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="+7 (999) 123-45-67" className={inputClassName} error={errors.phone?.message} />
+            <Controller
+              control={control}
+              name="phone"
+              render={({ field }) => (
+                <PhoneInput
+                  name={field.name}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  error={errors.phone?.message}
+                  autoComplete="tel"
+                  required
+                  placeholder="+7 (999) 123-45-67"
+                  className={inputClassName}
+                />
+              )}
+            />
             <span className="text-xs font-normal text-gray-500">Номер понадобится для входа и связи по заказу.</span>
           </label>
 

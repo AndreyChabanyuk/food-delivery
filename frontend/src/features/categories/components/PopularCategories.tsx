@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { usePopularCategories } from "@/features/categories/api/useCategories";
 import { CategoryCard } from "@/features/categories/components/CategoryCard";
 import Heading from "@/shared/ui/Heading";
@@ -49,18 +48,11 @@ export function PopularCategories() {
   };
 
   return (
-    <section className="layout-bottom w-full max-w-350">
+    <section className="layout-bottom w-full">
       <div className="mb-3 flex items-center justify-between gap-4">
         <Heading level="h2" className="text-lg font-bold sm:text-xl">
           Популярные категории
         </Heading>
-        <Link
-          href="/restaurants"
-          className="flex shrink-0 items-center gap-1 text-xs font-semibold text-secondary transition hover:text-orange-700 sm:text-sm"
-        >
-          Смотреть все
-          <ArrowRightIcon color="#FC8A06" width={14} height={14} />
-        </Link>
       </div>
 
       <div className="relative">
@@ -68,13 +60,13 @@ export function PopularCategories() {
           ref={railRef}
           role="list"
           aria-label="Популярные категории"
-          className="hide-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth pb-1"
+          className="hide-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-1"
         >
           {isLoading
             ? Array.from({ length: 10 }, (_, index) => (
                 <div
                   key={index}
-                  className="h-[100px] w-[84px] min-w-[84px] shrink-0 animate-pulse snap-start rounded-xl bg-[#f1f2f4]"
+                  className="h-[150px] w-[276px] min-w-[276px] shrink-0 animate-pulse snap-start rounded-2xl bg-[#f1f2f4]"
                 />
               ))
             : data?.map((category) => (

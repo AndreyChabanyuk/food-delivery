@@ -41,12 +41,15 @@ export function getCartTotals(items: CartItem[]) {
 }
 
 function mergeItem(items: CartItem[], incomingItem: CartItem) {
+	console.log(items, incomingItem)
 	const existing = items.find((item) => isSameItem(item, incomingItem))
+	console.log(existing)
 	if (!existing) return [...items, incomingItem]
 	return items.map((item) => isSameItem(item, incomingItem)
 		? { ...item, ...incomingItem, quantity: item.quantity + incomingItem.quantity }
 		: item)
 }
+ 
 
 export const useCartStore = create<CartStore>((set) => ({
 	items: [],
