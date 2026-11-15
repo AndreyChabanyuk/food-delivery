@@ -98,17 +98,17 @@ export default function HeroBanner() {
         <div className="max-[1291px]:hidden">
           <div className="absolute right-35 top-25 z-20">
             <NumberOneIcon className="absolute -top-13 right-5 max-[1291px]:hidden" />
-            <HeroCard />
+            <HeroCard title="Заказ принят!" description="Ресторан получил ваш заказ и скоро начнёт готовить." />
           </div>
 
           <div className="absolute right-25 top-65 z-20">
             <NumberTwoIcon className="absolute -top-13 right-5 max-[1291px]:hidden" />
-            <HeroCard />
+            <HeroCard title="Ваш заказ готовится" description="Повара уже колдуют над вашим блюдом!" />
           </div>
 
           <div className="absolute right-30 top-105 z-20">
             <NumberThreeIcon className="absolute -top-13 right-5 max-[1291px]:hidden" />
-            <HeroCard />
+            <HeroCard title="Курьер уже в пути!" description="Совсем скоро вкусный заказ будет у вас." />
           </div>
         </div>
 
@@ -128,7 +128,7 @@ export default function HeroBanner() {
 					max-[1291px]:hidden
 					"
               />
-              <HeroCard />
+              <HeroCard title="Заказ принят!" description="Ресторан получил ваш заказ и скоро начнёт готовить." />
             </div>
             <div
               className="absolute right-25 top-65 z-20
@@ -141,7 +141,7 @@ export default function HeroBanner() {
 					max-[1291px]:hidden
 					"
               />
-              <HeroCard />
+              <HeroCard title="Ваш заказ готовится" description="Повара уже колдуют над вашим блюдом!" />
             </div>
             <div
               className="absolute right-30 top-105 z-20
@@ -154,7 +154,7 @@ export default function HeroBanner() {
 					max-[1291px]:hidden
 					"
               />
-              <HeroCard />
+              <HeroCard title="Курьер уже в пути!" description="Совсем скоро вкусный заказ будет у вас." />
             </div>
           </div>
         </div>

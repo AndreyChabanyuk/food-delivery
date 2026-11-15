@@ -22,6 +22,7 @@ type Props = {
 	activeValue?: string
 	useCurrentPath?: boolean,
 	className?: string
+	onItemClick?: () => void
 }
  
 	const variants = {
@@ -74,7 +75,7 @@ type Props = {
 	}
 
 
-export function Menu({className,items, variant = 'main', activeValue, useCurrentPath = false} :Props) {
+export function Menu({className,items, variant = 'main', activeValue, useCurrentPath = false, onItemClick} :Props) {
   const pathname = usePathname()	
   const styles = variants[variant]
   return (
@@ -89,6 +90,7 @@ export function Menu({className,items, variant = 'main', activeValue, useCurrent
 						<li key={link.id}>
 							<Link
 								href={link.href}
+								onClick={onItemClick}
 								className={cn('flex items-center p-3 rounded-full font-semibold transition-all duration-200',styles.item, isActive && [styles.bg, styles.color, styles.border])}
 								scroll={false}
 							>

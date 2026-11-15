@@ -11,6 +11,7 @@ type ItemDraft = {
   name: string;
   description: string;
   isActive: boolean;
+  tasteProfile: ManagedMenuItem['tasteProfile'];
   variants: VariantDraft[];
 };
 
@@ -24,6 +25,7 @@ function createDraft(item: ManagedMenuItem): ItemDraft {
     name: item.name,
     description: item.description ?? '',
     isActive: item.isActive,
+    tasteProfile: item.tasteProfile,
     variants: item.variants.map(({ id, name, price }) => ({
       id,
       name,
@@ -45,6 +47,7 @@ export function RestaurantMenuWorkspace({ restaurantId, canEdit }: Props) {
         name: itemDraft.name.trim(),
         description: itemDraft.description.trim(),
         isActive: itemDraft.isActive,
+        tasteProfile: itemDraft.tasteProfile,
         variants: itemDraft.variants.map((variant) => ({
           id: variant.id,
           name: variant.name.trim(),
@@ -133,6 +136,9 @@ export function RestaurantMenuWorkspace({ restaurantId, canEdit }: Props) {
                             </span>
                           </div>
                           {item.description && <p className="mt-2 line-clamp-2 text-sm text-gray-600">{item.description}</p>}
+                          <p className="mt-2 text-xs font-medium text-gray-500">
+                            Вкус: {item.tasteProfile === 'SWEET' ? 'сладкое' : item.tasteProfile === 'SAVORY' ? 'солёное' : 'не указан'}
+                          </p>
                           <ul className="mt-3 space-y-1 text-sm">
                             {item.variants.map((variant) => (
                               <li key={variant.id} className="flex justify-between gap-3">
@@ -164,6 +170,23 @@ export function RestaurantMenuWorkspace({ restaurantId, canEdit }: Props) {
                           <label className="block space-y-1 text-sm font-medium">
                             <span>Описание</span>
                             <textarea maxLength={2000} rows={3} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} className="w-full resize-y rounded-lg border bg-white px-3 py-2" />
+                          </label>
+                          <label className="block space-y-1 text-sm font-medium">
+                            <span>Вкус для поиска</span>
+                            <select
+                              value={draft.tasteProfile}
+                              onChange={(event) => {
+                                const tasteProfile = event.target.value;
+                                if (tasteProfile === 'SWEET' || tasteProfile === 'SAVORY' || tasteProfile === 'NEUTRAL') {
+                                  setDraft({ ...draft, tasteProfile });
+                                }
+                              }}
+                              className="w-full rounded-lg border bg-white px-3 py-2"
+                            >
+                              <option value="SWEET">Сладкое</option>
+                              <option value="SAVORY">Солёное / несладкое</option>
+                              <option value="NEUTRAL">Не указывать</option>
+                            </select>
                           </label>
                           <label className="flex cursor-pointer items-center gap-3 text-sm font-medium">
                             <input type="checkbox" checked={draft.isActive} onChange={(event) => setDraft({ ...draft, isActive: event.target.checked })} className="size-4 accent-orange-500" />

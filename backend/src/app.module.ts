@@ -11,6 +11,8 @@ import { PromotionsModule } from './promotions/promotions.module';
 import { CollectionsModule } from './collections/collections.module';
 import { OrdersModule } from './orders/orders.module';
 import { OperationsModule } from './operations/operations.module';
+import { GeocodingModule } from './geocoding/geocoding.module';
+import { CartModule } from './cart/cart.module';
 
 @Module({
   imports: [
@@ -26,6 +28,8 @@ import { OperationsModule } from './operations/operations.module';
     CollectionsModule,
     OrdersModule,
     OperationsModule,
+    GeocodingModule,
+    CartModule,
   ],
   controllers: [AppController],
   providers: [AppService],

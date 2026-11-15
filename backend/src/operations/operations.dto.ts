@@ -24,6 +24,7 @@ import {
   OrderStatus,
   RestaurantStaffRole,
   RestaurantStatus,
+  TasteProfile,
 } from '@prisma/client';
 
 export class SubmitCourierApplicationDto {
@@ -211,6 +212,9 @@ export class UpdateRestaurantMenuItemDto {
 
   @IsBoolean()
   isActive!: boolean;
+
+  @IsEnum(TasteProfile)
+  tasteProfile!: TasteProfile;
 
   @IsArray()
   @ArrayMaxSize(20)

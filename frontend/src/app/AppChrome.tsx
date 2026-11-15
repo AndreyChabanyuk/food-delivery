@@ -29,7 +29,7 @@ export function AppChrome({
 					{overlay}
 				</div>
 			) : (
-				<main className="pt-[160.5px] pb-12.5 layout-container max-[700px]:pt-37.5 max-[482px]:pt-25">
+				<main className="mx-auto w-full max-w-[1920px] pt-[160.5px] pb-12.5 layout-container max-[700px]:pt-37.5 max-[482px]:pt-25">
 					{children}
 					{overlay}
 				</main>

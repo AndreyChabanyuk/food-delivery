@@ -1197,6 +1197,7 @@ export class OperationsService {
                 description: true,
                 image: true,
                 isActive: true,
+                tasteProfile: true,
                 variants: {
                   orderBy: { price: 'asc' },
                   select: { id: true, name: true, price: true },
@@ -1244,6 +1245,7 @@ export class OperationsService {
           name: body.name.trim(),
           description: body.description?.trim() || null,
           isActive: body.isActive,
+          tasteProfile: body.tasteProfile,
         },
       });
       for (const variant of body.variants) {
@@ -1260,6 +1262,7 @@ export class OperationsService {
           description: true,
           image: true,
           isActive: true,
+          tasteProfile: true,
           variants: {
             orderBy: { price: 'asc' },
             select: { id: true, name: true, price: true },

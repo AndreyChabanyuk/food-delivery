@@ -26,7 +26,6 @@ export default function AuthorizationOverlay() {
   const searchParams = useSearchParams();
   const returnTo = safeReturnPath(searchParams.get("next"));
   const isRegistration = pathname.endsWith("/register");
-  const isLogin = pathname.endsWith("/login");
   const isForgotPassword = pathname.endsWith("/forgot-password");
   const isResetPassword = pathname.endsWith("/reset-password");
   const isPasswordRecovery = isForgotPassword || isResetPassword;
@@ -178,7 +177,7 @@ export default function AuthorizationOverlay() {
                     <div className="grid gap-1 py-4 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4">
                       <dt className="text-sm text-gray-500">Email</dt>
                       <dd className="break-all text-sm font-medium text-secondBackground">
-                        {user.email}
+                        {user.email || "Не указан"}
                       </dd>
                     </div>
                     <div className="grid gap-1 py-4 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4">

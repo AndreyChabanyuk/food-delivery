@@ -12,28 +12,22 @@ const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  await prisma.$transaction([
-    prisma.orderItemModifier.deleteMany(),
-    prisma.orderItem.deleteMany(),
-    prisma.order.deleteMany(),
+  const [restaurantCount, categoryCount, cuisineCount, orderCount] =
+    await Promise.all([
+      prisma.restaurant.count(),
+      prisma.category.count(),
+      prisma.cuisine.count(),
+      prisma.order.count(),
+    ]);
 
-    prisma.modifier.deleteMany(),
-    prisma.modifierGroup.deleteMany(),
-    prisma.orderCollectionOfferItem.deleteMany(),
-    prisma.orderCollectionOffer.deleteMany(),
-    prisma.orderCollectionItem.deleteMany(),
-    prisma.orderCollection.deleteMany(),
-    prisma.promotionItem.deleteMany(),
-    prisma.promotion.deleteMany(),
-    prisma.menuItemVariant.deleteMany(),
-    prisma.menuItem.deleteMany(),
-    prisma.menuCategory.deleteMany(),
-    prisma.menu.deleteMany(),
-    prisma.restaurantHours.deleteMany(),
-    prisma.restaurant.deleteMany(),
-    prisma.cuisine.deleteMany(),
-    prisma.category.deleteMany(),
-  ]);
+  if (restaurantCount || categoryCount || cuisineCount || orderCount) {
+    console.info(
+      'Seed пропущен: база уже содержит каталог или заказы. Существующие данные не изменены.',
+    );
+    return;
+  }
+
+  // Seed only initializes an empty database. Never delete real or edited data here.
   /* Кухни */
   await prisma.user.upsert({
     where: { email: 'test@test.com' },
@@ -1907,6 +1901,34 @@ async function main() {
       { offerId: offerId('after-workout', rostics.id), variantId: rosticsBurgerVariant.id, quantity: 1, position: 0 },
       { offerId: offerId('after-workout', rostics.id), variantId: rosticsFriesVariant.id, quantity: 1, position: 1 },
     ],
+  });
+
+  await prisma.menuItem.updateMany({
+    where: {
+      category: {
+        categoryId: { in: [dessertsCategory.id, syrnikiCategoryGlobal.id, maffinsCategory.id] },
+      },
+    },
+    data: { tasteProfile: 'SWEET' },
+  });
+  await prisma.menuItem.updateMany({
+    where: {
+      category: {
+        categoryId: {
+          in: [
+            burgersCategory.id,
+            pizzaCategoryGlobal.id,
+            rollsCategoryGlobal.id,
+            snacksSaladsCategory.id,
+            hinkaliCategoryGlobal.id,
+            hashbrownCategoryGlobal.id,
+            omletteCategory.id,
+            toastsCategory.id,
+          ],
+        },
+      },
+    },
+    data: { tasteProfile: 'SAVORY' },
   });
   /* Категории */
 }

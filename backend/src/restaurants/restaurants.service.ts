@@ -1,10 +1,92 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { RestaurantStatus, TasteProfile } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { GetRestaurantsDto } from './dto/get-restaurants.dto';
 
 @Injectable()
 export class RestaurantsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async searchCatalog(query: string) {
+    const normalizedQuery = query.trim().toLocaleLowerCase('ru-RU').replace(/ё/g, 'е');
+    const tasteProfile = this.getTasteProfile(normalizedQuery);
+    const restaurantAvailability = {
+      notIn: [RestaurantStatus.CLOSED, RestaurantStatus.OFFLINE],
+    };
+
+    const [restaurants, menuItems] = await Promise.all([
+      this.prisma.restaurant.findMany({
+        where: {
+          status: restaurantAvailability,
+          name: { contains: query.trim(), mode: 'insensitive' },
+        },
+        include: { cuisines: true },
+        orderBy: { name: 'asc' },
+        take: 8,
+      }),
+      this.prisma.menuItem.findMany({
+        where: {
+          isActive: true,
+          category: {
+            menu: { restaurant: { status: restaurantAvailability } },
+          },
+          ...(tasteProfile
+            ? { tasteProfile }
+            : { name: { contains: query.trim(), mode: 'insensitive' } }),
+        },
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          image: true,
+          tasteProfile: true,
+          variants: {
+            orderBy: { price: 'asc' },
+            select: { id: true, name: true, price: true },
+          },
+          category: {
+            select: {
+              name: true,
+              image: true,
+              menu: {
+                select: {
+                  restaurant: { select: { name: true, slug: true } },
+                },
+              },
+            },
+          },
+        },
+        orderBy: { name: 'asc' },
+        take: 40,
+      }),
+    ]);
+
+    if (!tasteProfile) {
+      menuItems.sort((left, right) => {
+        const leftStartsWith = left.name
+          .toLocaleLowerCase('ru-RU')
+          .replace(/ё/g, 'е')
+          .startsWith(normalizedQuery);
+        const rightStartsWith = right.name
+          .toLocaleLowerCase('ru-RU')
+          .replace(/ё/g, 'е')
+          .startsWith(normalizedQuery);
+        return Number(rightStartsWith) - Number(leftStartsWith);
+      });
+    }
+
+    return { restaurants, items: menuItems.slice(0, 24) };
+  }
+
+  private getTasteProfile(query: string): TasteProfile | null {
+    if (query.includes('сладк') || query.includes('десерт')) {
+      return TasteProfile.SWEET;
+    }
+    if (query.includes('солен') || query.includes('неслад')) {
+      return TasteProfile.SAVORY;
+    }
+    return null;
+  }
 
   async getRestaurants(query: GetRestaurantsDto) {
     return this.prisma.restaurant.findMany({

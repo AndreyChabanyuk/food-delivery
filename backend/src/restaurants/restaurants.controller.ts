@@ -1,6 +1,7 @@
 import { Controller, Get, Query, Param } from '@nestjs/common';
 import { RestaurantsService } from './restaurants.service';
 import { GetRestaurantsDto } from './dto/get-restaurants.dto';
+import { SearchCatalogDto } from './dto/search-catalog.dto';
 
 @Controller('restaurants')
 export class RestaurantsController {
@@ -8,6 +9,10 @@ export class RestaurantsController {
   @Get()
   getRestaurants(@Query() query: GetRestaurantsDto) {
     return this.restaurantsService.getRestaurants(query);
+  }
+  @Get('search')
+  searchCatalog(@Query() query: SearchCatalogDto) {
+    return this.restaurantsService.searchCatalog(query.q);
   }
   @Get('category/:slug')
   getRestaurantsByCategoryName(@Param('slug') categorySlug: string) {

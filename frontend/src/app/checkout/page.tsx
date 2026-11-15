@@ -4,6 +4,9 @@ import Link from 'next/link'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useCurrentUser } from '@/features/auth/api/useCurrentUser'
 import { useCartStore } from '@/features/cart/store/cart.store'
+import { useDeliveryAddressStore } from '@/features/location/store/location.store'
+import DeliveryAddressModal from '@/features/location/components/DeliveryAddressModal'
+import type { Coordinates } from '@/features/location/types/location.types'
 import { createOrder, getOrderPaymentStatus, getOrderQuote, type OrderPaymentStatus, type OrderQuote } from '@/shared/api/orders'
 import { getRussianPhoneDigits, russianPhoneSchema } from '@/shared/validation/phone'
 import PhoneInput from '@/shared/ui/PhoneInput'
@@ -28,7 +31,10 @@ export default function CheckoutPage() {
   const items = useCartStore((state) => state.items)
   const clearCart = useCartStore((state) => state.clearCart)
   const { data: user } = useCurrentUser()
+  const deliveryAddress = useDeliveryAddressStore((state) => state.address)
   const [form, setForm] = useState(blankForm)
+  const [deliveryCoordinates, setDeliveryCoordinates] = useState<Coordinates | null>(null)
+  const [addressModalOpen, setAddressModalOpen] = useState(false)
   const [quote, setQuote] = useState<OrderQuote | null>(null)
   const [loadingQuote, setLoadingQuote] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -45,6 +51,16 @@ export default function CheckoutPage() {
       setForm((current) => ({ ...current, customerName: current.customerName || user.name || '', phone: current.phone || getRussianPhoneDigits(user.phone) }))
     }
   }, [user])
+
+  useEffect(() => {
+    if (!deliveryAddress) return
+    setForm((current) => ({
+      ...current,
+      street: [deliveryAddress.city, deliveryAddress.street].filter(Boolean).join(', '),
+      house: deliveryAddress.house,
+    }))
+    setDeliveryCoordinates({ latitude: deliveryAddress.latitude, longitude: deliveryAddress.longitude })
+  }, [deliveryAddress])
 
   useEffect(() => {
     let active = true
@@ -101,6 +117,7 @@ export default function CheckoutPage() {
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }))
+    if (key === 'street' || key === 'house') setDeliveryCoordinates(null)
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -116,6 +133,7 @@ export default function CheckoutPage() {
     try {
       const order = await createOrder({
         ...form,
+        ...(deliveryCoordinates ?? {}),
         items: draftItems,
         idempotencyKey: crypto.randomUUID(),
       })
@@ -187,6 +205,12 @@ export default function CheckoutPage() {
 
         <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="mb-4 text-xl font-semibold">Адрес доставки</h2>
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <button type="button" onClick={() => setAddressModalOpen(true)} className="cursor-pointer rounded-xl border border-orange-500 px-4 py-2 font-medium text-orange-700 hover:bg-orange-50">
+              {deliveryCoordinates ? 'Изменить адрес на карте' : 'Выбрать адрес на карте'}
+            </button>
+            {deliveryCoordinates && <span className="text-sm text-gray-500">Точка на карте будет передана курьеру</span>}
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className={`${labelClass} sm:col-span-2`}>Улица<input required minLength={2} autoComplete="address-line1" className={fieldClass} value={form.street} onChange={(event) => update('street', event.target.value)} /></label>
             <label className={labelClass}>Дом<input required className={fieldClass} value={form.house} onChange={(event) => update('house', event.target.value)} /></label>
@@ -228,5 +252,15 @@ export default function CheckoutPage() {
         <p className="mt-3 text-center text-xs text-gray-500">Стоимость будет ещё раз проверена при оформлении.</p>
       </aside>
     </form>
+    {addressModalOpen && (
+      <DeliveryAddressModal
+        initialAddress={deliveryAddress}
+        onClose={() => setAddressModalOpen(false)}
+        onConfirm={(address) => {
+          useDeliveryAddressStore.getState().setAddress(address)
+          setAddressModalOpen(false)
+        }}
+      />
+    )}
   </div>
 }

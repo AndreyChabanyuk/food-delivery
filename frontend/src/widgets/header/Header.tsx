@@ -1,28 +1,41 @@
 "use client";
 import LogoIcon from "@/shared/ui/icons/LogoIcon";
 import { Menu } from "@/shared/ui/Menu";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import TopBar from "../topbar/TopBar";
 import InputSearch from "@/shared/ui/InputSearch";
 import Link from "next/link";
 import BurgerMenu from "./BurgerButton";
 import { ModalWindow } from "@/shared/ui/ModalWindow";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "@/shared/ui/Button";
 import CloseIcon from "@/shared/ui/icons/CloseIcon";
 import MenuShow from "@/shared/ui/icons/BurgerMenu/MenuShow";
 import LoginIcon from "@/shared/ui/icons/LoginIcon";
-import LocationIcon from "@/shared/ui/icons/LocationIcon";
 import { Cart } from "@/features/cart/components/Cart";
+import { useCatalogSearchStore } from "@/features/search/store/search.store";
 
 export default function Header() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  const router = useRouter();
+  const searchQuery = useCatalogSearchStore((state) => state.query);
+  const setSearchQuery = useCatalogSearchStore((state) => state.setQuery);
+  const previousPathname = useRef(pathname);
+  const isNavigatingToSearch = useRef(false);
   const activeSection = searchParams.get("section") || "faq";
   const currentQuery = searchParams.toString();
   const currentUrl = `${pathname}${currentQuery ? `?${currentQuery}` : ""}`;
   const accountUrl = `/authorization/login?next=${encodeURIComponent(currentUrl)}`;
   const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    if (pathname === '/') isNavigatingToSearch.current = false;
+    if (previousPathname.current === '/' && pathname !== '/') {
+      setSearchQuery('');
+    }
+    previousPathname.current = pathname;
+  }, [pathname, setSearchQuery]);
 
   const toggleModal = (act: boolean) => {
     setIsOpen(act);
@@ -49,13 +62,6 @@ export default function Header() {
       label: "Личный кабинет",
       icon: <LoginIcon className="max-[482px]:w-10 max-[482px]:h-10" width={50} height={50}/>
     },
-    {
-      id: "location",
-      href: "/location",
-      label: "Местоположение",
-      icon: <LocationIcon className="max-[482px]:w-10 max-[482px]:h-10" width={50} height={50}/>
-    },
-    
   ];
   return (
     <>
@@ -94,6 +100,15 @@ export default function Header() {
             />
           </Link>
           <InputSearch
+            value={searchQuery}
+            maxLength={80}
+            onChange={(value) => {
+              setSearchQuery(value);
+              if (pathname !== '/' && !isNavigatingToSearch.current) {
+                isNavigatingToSearch.current = true;
+                router.push('/');
+              }
+            }}
             placeholder="Введите название..."
             classNameInput="border-none outline-none h-12.5 max-[900px]:h-10 max-[900px]:placeholder:text-[12px]
           max-[550px]:placeholder:text-[9px]
@@ -147,7 +162,7 @@ export default function Header() {
             variant="burger"
             activeValue={activeSection}
             useCurrentPath
-            
+            onItemClick={() => toggleModal(false)}
           />
           {/* <ul className="flex flex-col gap-5 justify-center items-center ">
             <li className="flex items-center p-5 bg-secondGrey w-full">

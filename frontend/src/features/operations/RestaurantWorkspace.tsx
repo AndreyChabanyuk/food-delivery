@@ -44,8 +44,8 @@ export function RestaurantWorkspaceView() {
   const [section, setSection] = useState<WorkspaceSection>('orders');
   const [tab, setTab] = useState<OrderTab>('pending');
   const [hours, setHours] = useState<EditableHour[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [busy, setBusy] = useState<boolean>(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const selectedRestaurantRef = useRef('');

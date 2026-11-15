@@ -18,8 +18,13 @@ export function useUpdateRestaurantMenuItem(restaurantId: string) {
   return useMutation({
     mutationFn: ({ itemId, body }: { itemId: string; body: UpdateMenuItemInput }) =>
       restaurantApi.updateMenuItem(restaurantId, itemId, body),
-    onSuccess: () => queryClient.invalidateQueries({
-      queryKey: restaurantMenuQueryKey(restaurantId),
-    }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: restaurantMenuQueryKey(restaurantId),
+        }),
+        queryClient.invalidateQueries({ queryKey: ['catalogSearch'] }),
+      ]);
+    },
   });
 }

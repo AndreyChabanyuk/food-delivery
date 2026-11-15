@@ -21,6 +21,8 @@ export type CreateOrderInput = {
   phone: string
   street: string
   house: string
+  latitude?: number
+  longitude?: number
   apartment?: string
   entrance?: string
   comment?: string

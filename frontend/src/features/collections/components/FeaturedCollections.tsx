@@ -62,7 +62,7 @@ export function FeaturedCollections() {
         <div className="relative">
           <div ref={railRef} role="list" aria-label="Готовые подборки заказов" className="hide-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-1">
             {isLoading
-              ? Array.from({ length: 5 }, (_, index) => <div key={index} className="h-[100px] w-[240px] shrink-0 animate-pulse rounded-2xl bg-white/80 sm:h-[105px] sm:w-[250px]" />)
+              ? Array.from({ length: 5 }, (_, index) => <div key={index} className="h-[150px] w-[276px] shrink-0 animate-pulse rounded-2xl bg-white/80" />)
               : data?.map((collection) => <CollectionCard key={collection.id} collection={collection} />)}
           </div>
           {!isLoading && canScrollPrevious && (

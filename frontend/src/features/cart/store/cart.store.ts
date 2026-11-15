@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { createJSONStorage, persist } from 'zustand/middleware'
 
 export type CartItem = {
 	variantId: string
@@ -12,11 +13,13 @@ export type CartItem = {
 
 type CartStore = {
 	items: CartItem[]
+	ownerUserId: string | null
 	addItem: (item: CartItem) => void
 	addItems: (items: CartItem[]) => void
 	removeItem: (item: CartItem) => void
 	deleteItem: (item: CartItem) => void
 	clearCart: () => void
+	replaceItems: (items: CartItem[], ownerUserId: string | null) => void
 }
 
 export function isSameItem(a: CartItem, b: CartItem) {
@@ -41,9 +44,7 @@ export function getCartTotals(items: CartItem[]) {
 }
 
 function mergeItem(items: CartItem[], incomingItem: CartItem) {
-	console.log(items, incomingItem)
 	const existing = items.find((item) => isSameItem(item, incomingItem))
-	console.log(existing)
 	if (!existing) return [...items, incomingItem]
 	return items.map((item) => isSameItem(item, incomingItem)
 		? { ...item, ...incomingItem, quantity: item.quantity + incomingItem.quantity }
@@ -51,8 +52,9 @@ function mergeItem(items: CartItem[], incomingItem: CartItem) {
 }
  
 
-export const useCartStore = create<CartStore>((set) => ({
+export const useCartStore = create<CartStore>()(persist((set) => ({
 	items: [],
+	ownerUserId: null,
 	addItem: (item) => set((state) => ({ items: mergeItem(state.items, item) })),
 	addItems: (incomingItems) => set((state) => ({
 		items: incomingItems.reduce(mergeItem, state.items),
@@ -72,5 +74,11 @@ export const useCartStore = create<CartStore>((set) => ({
 	deleteItem: (item) => set((state) => ({
 		items: state.items.filter((current) => !isSameItem(current, item)),
 	})),
-	clearCart: () => set({ items: [] }),
+	clearCart: () => set((state) => ({ items: [], ownerUserId: state.ownerUserId })),
+	replaceItems: (items, ownerUserId) => set({ items, ownerUserId }),
+}), {
+	name: 'food-delivery-cart',
+	storage: createJSONStorage(() => localStorage),
+	skipHydration: true,
+	partialize: (state) => ({ items: state.items, ownerUserId: state.ownerUserId }),
 }))

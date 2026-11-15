@@ -1,11 +1,11 @@
 import Link from "next/link";
-import type { RestaurantListItem } from "@/features/restaurant/api/useRestaurants";
+import type { RestaurantCardData } from "@/shared/types/restaurant.types";
 import { RestaurantLogoIcon } from "@/shared/ui/icons/Restaurants/RestaurantLogoIcon";
 import { StarIcon } from "@/shared/ui/icons/Restaurants/StarIcon";
 import { DeliveryTimeIcon } from "@/shared/ui/icons/Restaurants/DeliveryTimeIcon";
 
 type Props = {
-  restaurant: RestaurantListItem;
+  restaurant: RestaurantCardData;
   layout?: "carousel" | "grid";
 };
 

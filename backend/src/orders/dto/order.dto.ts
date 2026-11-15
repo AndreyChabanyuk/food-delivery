@@ -4,6 +4,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsNumber,
   Max,
   Min,
   MinLength,
@@ -54,6 +55,8 @@ export class CreateOrderDto extends OrderItemsDto {
   @IsString() @Validate(IsRussianPhoneConstraint) phone!: string;
   @IsString() @MinLength(2) street!: string;
   @IsString() @MinLength(1) house!: string;
+  @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;
+  @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number;
   @IsOptional() @IsString() apartment?: string;
   @IsOptional() @IsString() entrance?: string;
   @IsOptional() @IsString() comment?: string;

@@ -1,3 +1,5 @@
+import type { MenuTasteProfile } from '@/shared/types/catalog-search.types';
+
 export type OpsOrder = {
   id: string; status: string; totalPrice: number; restaurant: { id: string; name: string };
   orderGroup: { createdAt?: string; customerName?: string; phone?: string; street?: string; house?: string; apartment?: string | null; entrance?: string | null; comment?: string | null; paymentMethod?: string; paymentStatus?: string; deliveryMinMinutes?: number; deliveryMaxMinutes?: number } | null;
@@ -20,6 +22,7 @@ export type ManagedMenuItem = {
   description: string | null;
   image: string | null;
   isActive: boolean;
+  tasteProfile: MenuTasteProfile;
   variants: { id: string; name: string; price: number }[];
 };
 export type ManagedMenu = {
@@ -36,6 +39,7 @@ export type UpdateMenuItemInput = {
   name: string;
   description: string;
   isActive: boolean;
+  tasteProfile: ManagedMenuItem['tasteProfile'];
   variants: { id: string; name: string; price: number }[];
 };
 export type KitchenWorkspace = {

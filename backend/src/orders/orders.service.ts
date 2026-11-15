@@ -82,6 +82,9 @@ export class OrdersService {
   }
 
   async create(body: CreateOrderDto, userId?: string) {
+    if ((body.latitude === undefined) !== (body.longitude === undefined)) {
+      throw new BadRequestException('Координаты адреса должны быть переданы вместе');
+    }
     if (body.paymentMethod === 'ONLINE' && !this.yooKassaCredentials) {
       throw new BadRequestException('Онлайн-оплата пока не настроена');
     }
@@ -100,6 +103,8 @@ export class OrdersService {
           phone: body.phone.trim(),
           street: body.street.trim(),
           house: body.house.trim(),
+          latitude: body.latitude,
+          longitude: body.longitude,
           apartment: body.apartment?.trim() || null,
           entrance: body.entrance?.trim() || null,
           comment: body.comment?.trim() || null,

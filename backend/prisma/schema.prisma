@@ -16,6 +16,12 @@ enum RestaurantStatus {
   OFFLINE
 }
 
+enum TasteProfile {
+  SWEET
+  SAVORY
+  NEUTRAL
+}
+
 enum OrderStatus {
   PENDING
   ACCEPTED
@@ -83,7 +89,6 @@ enum CourierTransport {
   CAR
 }
 
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -92,8 +97,9 @@ datasource db {
   provider = "postgresql"
 }
 
-
-/* Каталог */
+/**
+ * Каталог
+ */
 
 model Cuisine {
   id   String @id @default(cuid())
@@ -103,20 +109,18 @@ model Cuisine {
 }
 
 model PartnerRequest {
-  id  String @id @default(cuid())
+  id String @id @default(cuid())
 
-  restaurant String
-  owner String
-  phone String
-  email String
+  restaurant  String
+  owner       String
+  phone       String
+  email       String
   description String?
 
-  status  PartnerStatus @default(NEW)
+  status PartnerStatus @default(NEW)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-
 }
 
 enum PartnerStatus {
@@ -137,42 +141,41 @@ model Category {
   menuCategories MenuCategory[]
 }
 
-
 model Restaurant {
-  id                  String   @id @default(cuid())
-  name                String
-  slug                String   @unique
-  image               String
-  rating              Float?
-  ratingCount         Int      @default(0)
+  id                 String   @id @default(cuid())
+  name               String
+  slug               String   @unique
+  image              String
+  rating             Float?
+  ratingCount        Int      @default(0)
   deliveryMinMinutes Int      @default(20)
   deliveryMaxMinutes Int      @default(35)
-  tags                String[] @default([])
+  tags               String[] @default([])
 
   cuisines Cuisine[]
   menus    Menu[]
 
-  orders Order[]
-  staff RestaurantStaff[]
-  orderCollections OrderCollection[]
+  orders                Order[]
+  staff                 RestaurantStaff[]
+  orderCollections      OrderCollection[]
   orderCollectionOffers OrderCollectionOffer[]
-  status RestaurantStatus @default(OPEN)
-  latitude Float?
-  longitude Float?
-  reviews   Review[]
+  status                RestaurantStatus       @default(OPEN)
+  latitude              Float?
+  longitude             Float?
+  reviews               Review[]
+  restaurantHours       RestaurantHours[]
 
   @@index([slug])
-  restaurantHours RestaurantHours[]
 }
 
 model RestaurantHours {
   id String @id @default(cuid())
 
   restaurantId String
-  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
 
   dayOfWeek Int
-  openTime String
+  openTime  String
   closeTime String
 
   @@index([restaurantId])
@@ -185,21 +188,22 @@ model Menu {
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
 
   categories MenuCategory[]
+
   @@index([restaurantId])
 }
 
 model MenuCategory {
   id String @id @default(cuid())
 
-  name String
+  name     String
   position Int
-  image String?
+  image    String?
 
   menuId String
-  menu Menu @relation(fields: [menuId], references: [id])
+  menu   Menu   @relation(fields: [menuId], references: [id])
 
   categoryId String?
-  category Category? @relation(fields: [categoryId], references: [id])
+  category   Category? @relation(fields: [categoryId], references: [id])
 
   items MenuItem[]
 
@@ -210,19 +214,21 @@ model MenuCategory {
 }
 
 model MenuItem {
-  id          String  @id @default(cuid())
-  name        String
-  description String?
-  image String?
+  id           String       @id @default(cuid())
+  name         String
+  description  String?
+  image        String?
+  tasteProfile TasteProfile @default(NEUTRAL)
 
   isActive Boolean @default(true)
 
   categoryId String
   category   MenuCategory @relation(fields: [categoryId], references: [id])
 
-  variants MenuItemVariant[]
-  @@index([categoryId])
+  variants           MenuItemVariant[]
   itemAvailabilities ItemAvailability[]
+
+  @@index([categoryId])
 }
 
 model MenuItemVariant {
@@ -230,64 +236,65 @@ model MenuItemVariant {
   name  String
   price Int
 
-  proteinPer100g    Float?
-  fatPer100g        Float?
-  carbsPer100g      Float?
-  caloriesPer100g   Float?
-  proteinPerServing Float?
-  fatPerServing     Float?
-  carbsPerServing   Float?
+  proteinPer100g     Float?
+  fatPer100g         Float?
+  carbsPer100g       Float?
+  caloriesPer100g    Float?
+  proteinPerServing  Float?
+  fatPerServing      Float?
+  carbsPerServing    Float?
   caloriesPerServing Float?
-  servingGrams      Float?
+  servingGrams       Float?
   nutritionSourceUrl String?
 
   menuItemId String
   menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
 
-
-  orderItems OrderItem[]
-  promotionItems PromotionItem[]
-  collectionItems OrderCollectionItem[]
+  orderItems           OrderItem[]
+  cartItems            CartItem[]
+  promotionItems       PromotionItem[]
+  collectionItems      OrderCollectionItem[]
   collectionOfferItems OrderCollectionOfferItem[]
+  modifierGroups       ModifierGroup[]
+
   @@index([menuItemId])
-  modifierGroups ModifierGroup[]
 }
 
 model OrderCollection {
-  id           String   @id @default(cuid())
-  slug         String   @unique
-  title        String
-  description  String
-  budget       Int
-  icon         String
-  coverImage   String?
-  proteinPer100g    Float?
-  fatPer100g        Float?
-  carbsPer100g      Float?
-  caloriesPer100g   Float?
-  proteinPerServing Float?
-  fatPerServing     Float?
-  carbsPerServing   Float?
+  id                 String                 @id @default(cuid())
+  slug               String                 @unique
+  title              String
+  description        String
+  budget             Int
+  icon               String
+  coverImage         String?
+  proteinPer100g     Float?
+  fatPer100g         Float?
+  carbsPer100g       Float?
+  caloriesPer100g    Float?
+  proteinPerServing  Float?
+  fatPerServing      Float?
+  carbsPerServing    Float?
   caloriesPerServing Float?
-  position     Int      @default(0)
-  isActive     Boolean  @default(true)
-  restaurantId String
-  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
-  items        OrderCollectionItem[]
-  offers       OrderCollectionOffer[]
+  position           Int                    @default(0)
+  isActive           Boolean                @default(true)
+  restaurantId       String
+  restaurant         Restaurant             @relation(fields: [restaurantId], references: [id])
+  items              OrderCollectionItem[]
+  offers             OrderCollectionOffer[]
 
   @@index([isActive, position])
   @@index([restaurantId])
 }
 
 model OrderCollectionItem {
-  id           String @id @default(cuid())
+  id           String          @id @default(cuid())
   collectionId String
   collection   OrderCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
   variantId    String
   variant      MenuItemVariant @relation(fields: [variantId], references: [id])
-  quantity     Int    @default(1)
-  position     Int    @default(0)
+  quantity     Int             @default(1)
+  position     Int             @default(0)
 
   @@unique([collectionId, variantId])
   @@index([collectionId, position])
@@ -295,12 +302,12 @@ model OrderCollectionItem {
 }
 
 model OrderCollectionOffer {
-  id           String @id @default(cuid())
+  id           String                     @id @default(cuid())
   collectionId String
-  collection   OrderCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  collection   OrderCollection            @relation(fields: [collectionId], references: [id], onDelete: Cascade)
   restaurantId String
-  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
-  position     Int @default(0)
+  restaurant   Restaurant                 @relation(fields: [restaurantId], references: [id])
+  position     Int                        @default(0)
   items        OrderCollectionOfferItem[]
 
   @@unique([collectionId, restaurantId])
@@ -309,13 +316,13 @@ model OrderCollectionOffer {
 }
 
 model OrderCollectionOfferItem {
-  id        String @id @default(cuid())
+  id        String               @id @default(cuid())
   offerId   String
   offer     OrderCollectionOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
   variantId String
-  variant   MenuItemVariant @relation(fields: [variantId], references: [id])
-  quantity  Int @default(1)
-  position  Int @default(0)
+  variant   MenuItemVariant      @relation(fields: [variantId], references: [id])
+  quantity  Int                  @default(1)
+  position  Int                  @default(0)
 
   @@unique([offerId, variantId])
   @@index([offerId, position])
@@ -323,25 +330,25 @@ model OrderCollectionOfferItem {
 }
 
 model Promotion {
-  id        String           @id @default(cuid())
+  id        String          @id @default(cuid())
   name      String
   startsAt  DateTime
   endsAt    DateTime
-  isActive  Boolean          @default(true)
-  createdAt DateTime         @default(now())
+  isActive  Boolean         @default(true)
+  createdAt DateTime        @default(now())
   items     PromotionItem[]
 
   @@index([isActive, startsAt, endsAt])
 }
 
 model PromotionItem {
-  id              String            @id @default(cuid())
+  id              String          @id @default(cuid())
   promotionId     String
-  promotion       Promotion         @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  promotion       Promotion       @relation(fields: [promotionId], references: [id], onDelete: Cascade)
   variantId       String
-  variant         MenuItemVariant   @relation(fields: [variantId], references: [id])
+  variant         MenuItemVariant @relation(fields: [variantId], references: [id])
   discountPercent Int
-  position        Int               @default(0)
+  position        Int             @default(0)
 
   @@unique([promotionId, variantId])
   @@index([variantId])
@@ -349,11 +356,11 @@ model PromotionItem {
 }
 
 model ModifierGroup {
-  id String @id @default(cuid())
+  id   String @id @default(cuid())
   name String
 
   variantId String
-  variant MenuItemVariant @relation(fields:[variantId], references: [id])
+  variant   MenuItemVariant @relation(fields: [variantId], references: [id])
 
   minSelect Int
   maxSelect Int
@@ -363,59 +370,81 @@ model ModifierGroup {
   @@index([variantId])
 }
 
-
-
 model Modifier {
   id    String @id @default(cuid())
   name  String
   price Int
 
   groupId String
-  group ModifierGroup @relation(fields: [groupId], references: [id])
+  group   ModifierGroup @relation(fields: [groupId], references: [id])
 
   orderItemModifiers OrderItemModifier[]
+
   @@index([groupId])
 }
-
 
 model ItemAvailability {
   id String @id @default(cuid())
 
   itemId String
-  item MenuItem @relation(fields: [itemId], references: [id])
+  item   MenuItem @relation(fields: [itemId], references: [id])
 
   dayOfWeek Int
   startTime String
-  endTime String
+  endTime   String
 
   @@index([itemId])
 }
 
-
-/* Заказы */
-
+/**
+ * Заказы
+ */
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  phone     String?  @unique
-  name      String?
-  avatarUrl String?
-  password  String
-  createdAt DateTime @default(now())
-  role      Role     @default(USER)
-  emailVerified Boolean @default(false)
-  sessionVersion Int @default(0)
+  id             String   @id @default(cuid())
+  email          String   @unique
+  phone          String?  @unique
+  name           String?
+  avatarUrl      String?
+  password       String
+  createdAt      DateTime @default(now())
+  role           Role     @default(USER)
+  emailVerified  Boolean  @default(false)
+  sessionVersion Int      @default(0)
 
-  orders  Order[]
-  orderGroups OrderGroup[]
-  reviews Review[]
-  passwordResetToken PasswordResetToken?
-  restaurantStaff RestaurantStaff[]
-  reportedKitchenIssues KitchenIssue[] @relation("KitchenIssueReporter")
-  resolvedKitchenIssues KitchenIssue[] @relation("KitchenIssueResolver")
-  courier Courier?
-  courierApplication CourierApplication?
+  orders                Order[]
+  orderGroups           OrderGroup[]
+  reviews               Review[]
+  passwordResetToken    PasswordResetToken?
+  restaurantStaff       RestaurantStaff[]
+  reportedKitchenIssues KitchenIssue[]      @relation("KitchenIssueReporter")
+  resolvedKitchenIssues KitchenIssue[]      @relation("KitchenIssueResolver")
+  courier               Courier?
+  courierApplication    CourierApplication?
+  cart                  Cart?
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String     @unique
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+}
+
+model CartItem {
+  id        String          @id @default(cuid())
+  cartId    String
+  variantId String
+  itemKey   String
+  quantity  Int
+  modifiers String[]        @default([])
+  cart      Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant   MenuItemVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, itemKey])
+  @@index([variantId])
 }
 
 model RestaurantStaff {
@@ -433,33 +462,33 @@ model RestaurantStaff {
 }
 
 model Courier {
-  id        String     @id @default(cuid())
-  userId    String     @unique
-  isActive  Boolean    @default(true)
-  isOnline  Boolean    @default(false)
-  latitude  Float?
-  longitude Float?
+  id                String         @id @default(cuid())
+  userId            String         @unique
+  isActive          Boolean        @default(true)
+  isOnline          Boolean        @default(false)
+  latitude          Float?
+  longitude         Float?
   locationUpdatedAt DateTime?
-  createdAt DateTime   @default(now())
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  deliveries Delivery[]
-  offers CourierOffer[]
+  createdAt         DateTime       @default(now())
+  user              User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries        Delivery[]
+  offers            CourierOffer[]
 }
 
 model CourierApplication {
-  id               String                   @id @default(cuid())
-  userId           String                   @unique
-  fullName         String
-  phone            String
-  city             String
-  transport        CourierTransport
-  experience       String?
-  comment          String?
-  status           CourierApplicationStatus @default(PENDING)
-  createdAt        DateTime                 @default(now())
-  updatedAt        DateTime                 @updatedAt
-  reviewedAt       DateTime?
-  user             User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id         String                   @id @default(cuid())
+  userId     String                   @unique
+  fullName   String
+  phone      String
+  city       String
+  transport  CourierTransport
+  experience String?
+  comment    String?
+  status     CourierApplicationStatus @default(PENDING)
+  createdAt  DateTime                 @default(now())
+  updatedAt  DateTime                 @updatedAt
+  reviewedAt DateTime?
+  user       User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([status, createdAt])
 }
@@ -486,66 +515,69 @@ model PasswordResetToken {
 }
 
 model OrderGroup {
-  id                      String             @id @default(cuid())
-  createdAt               DateTime           @default(now())
-  customerName            String
-  phone                   String
-  street                  String
-  house                   String
-  apartment               String?
-  entrance                String?
-  comment                 String?
-  itemsTotal              Int
-  deliveryFee             Int
-  totalPrice              Int
-  deliveryMinMinutes      Int
-  deliveryMaxMinutes      Int
-  paymentMethod           OrderPaymentMethod
-  paymentStatus           OrderPaymentStatus @default(NOT_REQUIRED)
-  paymentProviderId       String?            @unique
-  paymentConfirmationUrl  String?
-  idempotencyKey          String             @unique
-  userId                  String?
-  user                    User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
-  orders                  Order[]
+  id                     String             @id @default(cuid())
+  createdAt              DateTime           @default(now())
+  customerName           String
+  phone                  String
+  street                 String
+  house                  String
+  latitude               Float?
+  longitude              Float?
+  apartment              String?
+  entrance               String?
+  comment                String?
+  itemsTotal             Int
+  deliveryFee            Int
+  totalPrice             Int
+  deliveryMinMinutes     Int
+  deliveryMaxMinutes     Int
+  paymentMethod          OrderPaymentMethod
+  paymentStatus          OrderPaymentStatus @default(NOT_REQUIRED)
+  paymentProviderId      String?            @unique
+  paymentConfirmationUrl String?
+  idempotencyKey         String             @unique
+  userId                 String?
+  user                   User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  orders                 Order[]
 
   @@index([userId, createdAt])
 }
 
 model Order {
-  id           String      @id @default(cuid())
-  restaurantId String
-  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id])
-  orderGroupId String?
-  orderGroup   OrderGroup? @relation(fields: [orderGroupId], references: [id], onDelete: Cascade)
-  createdAt    DateTime    @default(now())
-  totalPrice   Int
-  status OrderStatus @default(PENDING)
-  idempotencyKey String? @unique
-  user         User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
-  userId       String?
-  items        OrderItem[]
-  delivery     Delivery?
-  kitchenIssues KitchenIssue[]
+  id             String         @id @default(cuid())
+  restaurantId   String
+  restaurant     Restaurant     @relation(fields: [restaurantId], references: [id])
+  orderGroupId   String?
+  orderGroup     OrderGroup?    @relation(fields: [orderGroupId], references: [id], onDelete: Cascade)
+  createdAt      DateTime       @default(now())
+  totalPrice     Int
+  status         OrderStatus    @default(PENDING)
+  idempotencyKey String?        @unique
+  user           User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId         String?
+  items          OrderItem[]
+  delivery       Delivery?
+  kitchenIssues  KitchenIssue[]
+
   @@index([restaurantId])
   @@index([userId])
   @@index([orderGroupId])
 }
 
 model KitchenIssue {
-  id             String                 @id @default(cuid())
+  id             String                  @id @default(cuid())
   orderId        String
-  order          Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order          Order                   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   reportedById   String?
-  reportedBy     User?                  @relation("KitchenIssueReporter", fields: [reportedById], references: [id], onDelete: SetNull)
+  reportedBy     User?                   @relation("KitchenIssueReporter", fields: [reportedById], references: [id], onDelete: SetNull)
   resolvedById   String?
-  resolvedBy     User?                  @relation("KitchenIssueResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedBy     User?                   @relation("KitchenIssueResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
   reason         String
-  status         KitchenIssueStatus     @default(OPEN)
+  status         KitchenIssueStatus      @default(OPEN)
   resolution     KitchenIssueResolution?
   resolutionNote String?
-  openOrderId    String?                @unique
-  createdAt      DateTime               @default(now())
+  openOrderId    String?                 @unique
+  createdAt      DateTime                @default(now())
   resolvedAt     DateTime?
 
   @@index([orderId, createdAt])
@@ -593,10 +625,11 @@ model OrderItem {
   quantity Int
   price    Int
 
-  itemName String
+  itemName    String
   variantName String
 
   modifiers OrderItemModifier[]
+
   @@index([orderId])
 }
 
@@ -608,7 +641,7 @@ model OrderItemModifier {
   modifierId String
   modifier   Modifier @relation(fields: [modifierId], references: [id])
 
-  name String
+  name  String
   price Int
 
   @@index([orderItemId])
@@ -631,7 +664,6 @@ model Review {
   @@unique([userId, restaurantId])
 }
 
-
 model VerificationCode {
   id        String   @id @default(cuid())
   phone     String
@@ -643,99 +675,94 @@ model VerificationCode {
   @@index([phone])
 }
 
-
-/* Cuisine  Американская кухня
-   ↑
-Restaurant  Бургер хаус
-   ↑
-Menu   Меню для завтрака, Меню обедов, Основное меню
-   ↑
-MenuCategory Бургеры, Картошка, Напитки, Горячее, Роллы
-   ↑
-MenuItem  Если бургеры то - Биг мак,Чизбургер,Биг тейсти
-   ↑
-MenuItemVariant Бургер 699 рублей, Двойной бургер 899 рублей
-   ↑
-ModifierGroup  Выбрать соус, Добавки, убрать ингредиенты
-                То есть Соусы: minSelect = 1, max = 1
-                или добавки - максимум 3 можно выбрать maxSelect = 3
-   ↑
-Modifier Допустим Соус: кетчуп, барбекю, чесночный. Допустим Добавки: бекон, сыр и тд
-  
-ItemAvailability - доступность блюда с 8 до 11 к примеру
-
-User
-↑
-Order
-↑
-OrderItem
-↑
-Snapshot
-↑
-OrderItemModifier
-↑
-Review
+/**
+ * Cuisine  Американская кухня
+ * ↑
+ * Restaurant  Бургер хаус
+ * ↑
+ * Menu   Меню для завтрака, Меню обедов, Основное меню
+ * ↑
+ * MenuCategory Бургеры, Картошка, Напитки, Горячее, Роллы
+ * ↑
+ * MenuItem  Если бургеры то - Биг мак,Чизбургер,Биг тейсти
+ * ↑
+ * MenuItemVariant Бургер 699 рублей, Двойной бургер 899 рублей
+ * ↑
+ * ModifierGroup  Выбрать соус, Добавки, убрать ингредиенты
+ * То есть Соусы: minSelect = 1, max = 1
+ * или добавки - максимум 3 можно выбрать maxSelect = 3
+ * ↑
+ * Modifier Допустим Соус: кетчуп, барбекю, чесночный. Допустим Добавки: бекон, сыр и тд
+ * ItemAvailability - доступность блюда с 8 до 11 к примеру
+ * User
+ * ↑
+ * Order
+ * ↑
+ * OrderItem
+ * ↑
+ * Snapshot
+ * ↑
+ * OrderItemModifier
+ * ↑
+ * Review
  */
 
-/* Шаурма у Ашота
-Category
-Шаурма
-MenuItem
-Шаурма классическая
-Шаурма сырная
-Шаурма мексиканская
-Variant
-маленькая
-большая
-ModifierGroup
-Соусы
-Добавки
-Modifier
-Соусы
-   чесночный
-   острый
-   сырный
-
-Добавки
-   сыр +40 ₽
-   бекон +60 ₽
-Как пользователь делает заказ
-
-Пользователь выбирает:
-
-Шаурма мексиканская
-большая
-соус чесночный
-+ сыр
-
-В базе будет:
-
-OrderItem
-itemName = Шаурма мексиканская
-variantName = большая
-price = 300
-OrderItemModifier
-чесночный соус
-0 ₽
-сыр
-40 ₽
-Коротко
-MenuItem
-   = конкретное блюдо
-Variant
-   = размер / версия блюда
-Modifier
-   = добавка
-На твоих примерах
-Блюдо	Что это
-Шаурма сырная	MenuItem
-Шаурма мексиканская	MenuItem
-Биг Тейсти	MenuItem
-Пицца Пепперони	MenuItem
-Variant
-маленькая
-большая
-30 см
-40 см
-single
-double */
+/**
+ * Шаурма у Ашота
+ * Category
+ * Шаурма
+ * MenuItem
+ * Шаурма классическая
+ * Шаурма сырная
+ * Шаурма мексиканская
+ * Variant
+ * маленькая
+ * большая
+ * ModifierGroup
+ * Соусы
+ * Добавки
+ * Modifier
+ * Соусы
+ * чесночный
+ * острый
+ * сырный
+ * Добавки
+ * сыр +40 ₽
+ * бекон +60 ₽
+ * Как пользователь делает заказ
+ * Пользователь выбирает:
+ * Шаурма мексиканская
+ * большая
+ * соус чесночный
+ * + сыр
+ * В базе будет:
+ * OrderItem
+ * itemName = Шаурма мексиканская
+ * variantName = большая
+ * price = 300
+ * OrderItemModifier
+ * чесночный соус
+ * 0 ₽
+ * сыр
+ * 40 ₽
+ * Коротко
+ * MenuItem
+ * = конкретное блюдо
+ * Variant
+ * = размер / версия блюда
+ * Modifier
+ * = добавка
+ * На твоих примерах
+ * Блюдо	Что это
+ * Шаурма сырная	MenuItem
+ * Шаурма мексиканская	MenuItem
+ * Биг Тейсти	MenuItem
+ * Пицца Пепперони	MenuItem
+ * Variant
+ * маленькая
+ * большая
+ * 30 см
+ * 40 см
+ * single
+ * double
+ */
