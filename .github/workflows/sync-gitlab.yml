@@ -1,3 +1,4 @@
+
 name: Sync GitHub to GitLab
 
 on:
@@ -6,6 +7,8 @@ on:
       - "**"
     tags:
       - "**"
+
+  delete:
 
 jobs:
   sync:
@@ -32,11 +35,25 @@ jobs:
           git remote add gitlab ssh://git@altssh.gitlab.com:443/AndreyChabanyuk/food-delivery.git
 
       - name: Sync branch
-        if: startsWith(github.ref, 'refs/heads/')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/')
+        run: |
+          git push gitlab "HEAD:${GITHUB_REF}"
+
+      - name: Sync tag
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         run: |
           git push gitlab "${GITHUB_REF}:${GITHUB_REF}"
 
-      - name: Sync tag
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Delete branch
+        if: github.event_name == 'delete' && github.event.ref_type == 'branch'
+        env:
+          DELETED_REF: ${{ github.event.ref }}
         run: |
-          git push gitlab "${GITHUB_REF}:${GITHUB_REF}"
+          git push gitlab ":refs/heads/${DELETED_REF}"
+
+      - name: Delete tag
+        if: github.event_name == 'delete' && github.event.ref_type == 'tag'
+        env:
+          DELETED_REF: ${{ github.event.ref }}
+        run: |
+          git push gitlab ":refs/tags/${DELETED_REF}"
