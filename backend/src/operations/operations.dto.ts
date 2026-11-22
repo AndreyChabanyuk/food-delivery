@@ -200,6 +200,10 @@ export class UpdateMenuItemVariantDto {
 }
 
 export class UpdateRestaurantMenuItemDto {
+  @IsInt()
+  @Min(1)
+  catalogVersion!: number;
+
   @IsString()
   @MinLength(1)
   @MaxLength(160)
@@ -221,4 +225,56 @@ export class UpdateRestaurantMenuItemDto {
   @ValidateNested({ each: true })
   @Type(() => UpdateMenuItemVariantDto)
   variants!: UpdateMenuItemVariantDto[];
+
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => UpdateMenuItemIngredientDto)
+  ingredients!: UpdateMenuItemIngredientDto[];
+}
+
+export class UpdateMenuItemIngredientDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  name!: string;
+
+  @IsBoolean()
+  isRequired!: boolean;
+
+  @IsBoolean()
+  canRemove!: boolean;
+
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  position!: number;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.1)
+  @Max(5000)
+  gramsPerReferenceServing!: number;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10000)
+  proteinPerReferenceServing!: number;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10000)
+  fatPerReferenceServing!: number;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10000)
+  carbsPerReferenceServing!: number;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(50000)
+  caloriesPerReferenceServing!: number;
+
+  @IsBoolean()
+  nutritionIsEstimate!: boolean;
 }

@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import Button from "@/shared/ui/Button";
 import Input from "@/shared/ui/Input";
+import PasswordInput from "@/shared/ui/PasswordInput";
 import PhoneInput from "@/shared/ui/PhoneInput";
 import { useRegister } from "@/features/auth/api/useRegister";
 import { useVerifyRegistration } from "@/features/auth/api/useVerifyRegistration";
@@ -162,7 +163,7 @@ export default function RegistrationForm() {
 
           <label className="flex flex-col gap-2 text-sm font-medium text-secondBackground">
             Пароль
-            <Input {...register("password")} type="password" autoComplete="new-password" placeholder="Создайте пароль" className={inputClassName} error={errors.password?.message} />
+            <PasswordInput {...register("password")} autoComplete="new-password" placeholder="Создайте пароль" className={`${inputClassName} w-full`} error={errors.password?.message} />
             {password.length > 0 && (
               <div aria-live="polite" className="mt-1">
                 <div className="flex gap-2" aria-label={`Надёжность пароля: ${strengthLabel}`}>
@@ -177,7 +178,7 @@ export default function RegistrationForm() {
 
           <label className="flex flex-col gap-2 text-sm font-medium text-secondBackground">
             Подтвердите пароль
-            <Input {...register("confirmPassword")} type="password" autoComplete="new-password" placeholder="Повторите пароль" className={inputClassName} error={errors.confirmPassword?.message} />
+            <PasswordInput {...register("confirmPassword")} autoComplete="new-password" placeholder="Повторите пароль" className={`${inputClassName} w-full`} error={errors.confirmPassword?.message} />
           </label>
 
           {requestError && <p role="alert" className="text-sm text-red-600">{requestError}</p>}

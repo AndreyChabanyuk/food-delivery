@@ -6,14 +6,16 @@ import { useCurrentUser } from '@/features/auth/api/useCurrentUser'
 import { useCartStore, type CartItem } from '../store/cart.store'
 
 function toInput(items: CartItem[]): CartLineInput[] {
-  return items.map(({ variantId, quantity, modifiers }) => ({ variantId, quantity, modifiers }))
+  return items.map(({ variantId, quantity, modifiers, removedIngredients, catalogVersion }) => ({ variantId, quantity, modifiers, removedIngredients: removedIngredients ?? [], catalogVersion: catalogVersion ?? 1 }))
 }
 
 function toCartItems(items: CartLine[]): CartItem[] {
-  return items.map(({ variantId, quantity, modifiers, price, name, variantName, image }) => ({
+  return items.map(({ variantId, quantity, modifiers, removedIngredients, catalogVersion, price, name, variantName, image }) => ({
     variantId,
     quantity,
     modifiers,
+    removedIngredients: removedIngredients ?? [],
+    catalogVersion: catalogVersion ?? 1,
     price,
     name,
     variantName,
@@ -22,7 +24,23 @@ function toCartItems(items: CartLine[]): CartItem[] {
 }
 
 function getLineKey(item: CartItem) {
-  return JSON.stringify([item.variantId, [...item.modifiers].sort()])
+  return JSON.stringify([item.variantId, [...item.modifiers].sort(), [...(item.removedIngredients ?? [])].sort(), item.catalogVersion ?? 1])
+}
+
+function sameCartItems(left: CartItem[], right: CartItem[]) {
+  if (left.length !== right.length) return false
+  const rightByKey = new Map(right.map((item) => [getLineKey(item), item]))
+  return left.every((item) => {
+    const other = rightByKey.get(getLineKey(item))
+    return Boolean(
+      other &&
+        item.quantity === other.quantity &&
+        item.price === other.price &&
+        item.name === other.name &&
+        item.variantName === other.variantName &&
+        (item.image ?? null) === (other.image ?? null),
+    )
+  })
 }
 
 function preserveGuestEdits(
@@ -103,9 +121,11 @@ export function CartPersistence() {
             .then((canonicalItems) => {
               if (active && useCartStore.getState().ownerUserId === userId) {
                 const currentItems = useCartStore.getState().items
-                const currentInput = JSON.stringify(toInput(currentItems))
-                if (currentInput === JSON.stringify(snapshot)) {
-                  useCartStore.getState().replaceItems(toCartItems(canonicalItems), userId)
+                if (JSON.stringify(toInput(currentItems)) === JSON.stringify(snapshot)) {
+                  const nextItems = toCartItems(canonicalItems)
+                  if (!sameCartItems(currentItems, nextItems)) {
+                    useCartStore.getState().replaceItems(nextItems, userId)
+                  }
                 }
               }
             })
@@ -122,7 +142,11 @@ export function CartPersistence() {
             .then(() => cartApi.replace(snapshot))
             .then((canonicalItems) => {
               if (active && useCartStore.getState().ownerUserId === userId) {
-                useCartStore.getState().replaceItems(toCartItems(canonicalItems), userId)
+                const currentItems = useCartStore.getState().items
+                const nextItems = toCartItems(canonicalItems)
+                if (!sameCartItems(currentItems, nextItems)) {
+                  useCartStore.getState().replaceItems(nextItems, userId)
+                }
               }
             })
             .catch((error: unknown) => console.error('Не удалось сохранить корзину в аккаунте', error))

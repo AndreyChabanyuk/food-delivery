@@ -138,7 +138,7 @@ function KitchenOrderCard({
       <ul className="mt-4 space-y-2 border-t pt-4">
         {order.items.map((item) => (
           <li key={item.id} className="flex justify-between gap-3">
-            <span>{item.itemName} · {item.variantName}</span>
+            <span>{item.itemName} · {item.variantName}{item.removedIngredients.length > 0 && <span className="block text-sm text-orange-800">Без: {item.removedIngredients.map(({ name }) => name).join(', ')}</span>}</span>
             <strong className="shrink-0">× {item.quantity}</strong>
           </li>
         ))}

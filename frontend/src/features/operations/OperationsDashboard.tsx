@@ -9,6 +9,7 @@ import { AdminOverview } from "./AdminOverview";
 import { AdminShell } from "./AdminShell";
 import {
   AdminData,
+  CourierDelivery,
   OpsOrder,
   adminApi,
   courierApi,
@@ -17,6 +18,8 @@ import {
 import { RestaurantWorkspaceView } from "./RestaurantWorkspace";
 import { CourierApplications } from "./CourierApplications";
 import { KitchenWorkspaceView } from "./KitchenWorkspace";
+import OrderTrackingMap from "@/features/orders/components/OrderTrackingMap";
+import { DeliveryChat } from "@/features/chat/components/DeliveryChat";
 
 const money = (amount: number) =>
   `${new Intl.NumberFormat("ru-RU").format(amount)} ₽`;
@@ -52,18 +55,8 @@ export default function OperationsDashboard() {
         : "restaurant";
   const { data: user, isPending: loadingUser } = useCurrentUser();
   const [admin, setAdmin] = useState<AdminData | null>(null);
-  const [deliveries, setDeliveries] = useState<
-    { id: string; status: string; order: OpsOrder }[]
-  >([]);
-  const [deliveryHistory, setDeliveryHistory] = useState<
-    {
-      id: string;
-      status: string;
-      createdAt: string;
-      deliveredAt: string | null;
-      order: OpsOrder;
-    }[]
-  >([]);
+  const [deliveries, setDeliveries] = useState<CourierDelivery[]>([]);
+  const [deliveryHistory, setDeliveryHistory] = useState<CourierDelivery[]>([]);
   const [deliveryView, setDeliveryView] = useState<"active" | "history">(
     "active",
   );
@@ -238,6 +231,12 @@ export default function OperationsDashboard() {
                       <option value="OFFLINE">Недоступен</option>
                     </select>
                   </div>
+                  <p className="mt-2 text-sm text-gray-600">
+                    Оценка: {restaurant.rating === null ? 'пока нет' : `${restaurant.rating.toFixed(1)} из 5`} · отзывов: {restaurant.ratingCount}
+                  </p>
+                  {restaurant.reviews.length > 0 && <ul className="mt-2 space-y-1 rounded-lg bg-white p-2 text-xs text-gray-600" aria-label={`Последние отзывы: ${restaurant.name}`}>
+                    {restaurant.reviews.map((review) => <li key={review.id}><span className="font-semibold text-amber-700">★ {review.rating}/5</span> · {review.user.name || 'Покупатель'}: {review.text || 'Без комментария'}</li>)}
+                  </ul>}
                   {restaurant.staff
                     .filter((staff) => staff.user.email.toLowerCase() === user.email.toLowerCase())
                     .map((staff) => (
@@ -409,7 +408,14 @@ export default function OperationsDashboard() {
               {admin.couriers.map((courier) => (
                 <li key={courier.id} className="flex justify-between">
                   <span>
-                    {courier.user.name || courier.user.email}
+                    {courier.user.courierApplication?.fullName || courier.user.name || courier.user.email}
+                    <small className="ml-2 text-gray-600">Курьер</small>
+                    {courier.user.courierApplication?.phone && (
+                      <small className="ml-2 text-gray-500">{courier.user.courierApplication.phone}</small>
+                    )}
+                    <small className="ml-2 text-amber-700">
+                      {courier.ratingCount > 0 ? `★ ${courier.rating?.toFixed(1)} (${courier.ratingCount})` : 'Пока нет оценок'}
+                    </small>
                     <small
                       className={`ml-2 ${courier.isOnline && courier.locationUpdatedAt && Date.now() - new Date(courier.locationUpdatedAt).getTime() < 90000 ? "text-emerald-700" : "text-gray-500"}`}
                     >
@@ -421,6 +427,9 @@ export default function OperationsDashboard() {
                         ? "На линии"
                         : "Не в сети"}
                     </small>
+                    {courier.reviews.length > 0 && <span className="mt-1 block max-w-xl text-xs text-gray-500">
+                      {courier.reviews.map((review) => `${review.rating}/5${review.text ? ` — ${review.text}` : ''}`).join(' · ')}
+                    </span>}
                   </span>
                   <button
                     disabled={busy}
@@ -696,14 +705,6 @@ function OrderList({
     </div>
   );
 }
-type CourierDelivery = {
-  id: string;
-  status: string;
-  order: OpsOrder;
-  createdAt?: string;
-  deliveredAt?: string | null;
-};
-
 function CourierDeliveryCard({
   delivery,
   busy = false,
@@ -718,7 +719,31 @@ function CourierDeliveryCard({
   const address = delivery.order.orderGroup
     ? `${delivery.order.orderGroup.street}, ${delivery.order.orderGroup.house}${delivery.order.orderGroup.apartment ? `, кв. ${delivery.order.orderGroup.apartment}` : ""}${delivery.order.orderGroup.entrance ? `, подъезд ${delivery.order.orderGroup.entrance}` : ""}`
     : "Адрес не указан";
+  const canContactCustomer =
+    delivery.status === "ACCEPTED" || delivery.status === "PICKED_UP";
   const date = delivery.deliveredAt || delivery.createdAt;
+  const courier = delivery.courier;
+  const restaurant = delivery.order.restaurant;
+  const destination = delivery.order.orderGroup;
+  const courierLocationIsFresh = Boolean(
+    courier?.locationUpdatedAt &&
+    Date.now() - new Date(courier.locationUpdatedAt).getTime() < 90_000,
+  );
+  const route = !history && courier &&
+    courierLocationIsFresh &&
+    courier.latitude !== null && courier.latitude !== undefined &&
+    courier.longitude !== null && courier.longitude !== undefined &&
+    restaurant.latitude !== null && restaurant.latitude !== undefined &&
+    restaurant.longitude !== null && restaurant.longitude !== undefined &&
+    destination?.latitude !== null && destination?.latitude !== undefined &&
+    destination?.longitude !== null && destination?.longitude !== undefined
+    ? {
+        courier: { latitude: courier.latitude, longitude: courier.longitude },
+        restaurant: { latitude: restaurant.latitude, longitude: restaurant.longitude },
+        destination: { latitude: destination.latitude, longitude: destination.longitude },
+        transport: courier.transport,
+      }
+    : null;
 
   return (
     <article className="rounded-2xl border border-gray-200 bg-white p-5">
@@ -742,8 +767,12 @@ function CourierDeliveryCard({
         </p>
       )}
       <p className="mt-2">
-        {delivery.order.orderGroup?.customerName || "Клиент"} ·{" "}
-        {delivery.order.orderGroup?.phone || "Телефон не указан"}
+        {delivery.order.orderGroup?.customerName || "Клиент"}
+        {delivery.status === "ASSIGNED" && !history ? (
+          <span className="ml-2 text-sm text-gray-500">Телефон откроется после принятия доставки</span>
+        ) : !history && canContactCustomer && delivery.order.orderGroup?.phone ? (
+          <> · <a className="text-orange-700 underline" href={`tel:${delivery.order.orderGroup.phone}`}>{delivery.order.orderGroup.phone}</a></>
+        ) : !history && canContactCustomer ? " · Телефон не указан" : null}
       </p>
       <p>{address}</p>
       <ul className="my-3 text-sm text-gray-600">
@@ -753,6 +782,18 @@ function CourierDeliveryCard({
           </li>
         ))}
       </ul>
+      {route && (
+        <OrderTrackingMap
+          courier={route.courier}
+          restaurant={route.restaurant}
+          destination={route.destination}
+          courierName="Вы"
+          courierTransport={route.transport}
+          destinationLabel="Клиент"
+          pickedUp={delivery.status === "PICKED_UP"}
+        />
+      )}
+      <DeliveryChat deliveryId={delivery.id} readOnly={history} />
       {!history && run && (
         <div className="flex flex-wrap gap-2">
           {delivery.status === "ASSIGNED" && (

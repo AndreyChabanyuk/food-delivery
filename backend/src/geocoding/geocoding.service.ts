@@ -78,7 +78,9 @@ export class GeocodingService {
         { signal: AbortSignal.timeout(8000) },
       );
     } catch {
-      throw new BadGatewayException('Не удалось связаться с Геокодером Яндекса');
+      throw new BadGatewayException(
+        'Не удалось связаться с Геокодером Яндекса',
+      );
     }
 
     if (!response.ok) {
@@ -90,9 +92,14 @@ export class GeocodingService {
     }
 
     const data = (await response.json()) as YandexGeocoderResponse;
-    const feature = data.response?.GeoObjectCollection?.featureMember?.[0]?.GeoObject;
+    const feature =
+      data.response?.GeoObjectCollection?.featureMember?.[0]?.GeoObject;
     const position = feature?.Point?.pos?.split(/\s+/).map(Number);
-    if (!position || position.length !== 2 || position.some((value) => !Number.isFinite(value))) {
+    if (
+      !position ||
+      position.length !== 2 ||
+      position.some((value) => !Number.isFinite(value))
+    ) {
       return null;
     }
 
@@ -103,7 +110,9 @@ export class GeocodingService {
 
     return {
       formattedAddress:
-        address?.formatted ?? feature?.metaDataProperty?.GeocoderMetaData?.text ?? '',
+        address?.formatted ??
+        feature?.metaDataProperty?.GeocoderMetaData?.text ??
+        '',
       city: component('locality') || component('province'),
       street: component('street'),
       house: component('house'),

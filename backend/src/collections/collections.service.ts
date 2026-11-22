@@ -68,7 +68,14 @@ export class CollectionsService {
       include: {
         variant: {
           include: {
-            menuItem: { select: { id: true, name: true, image: true } },
+            menuItem: {
+              select: {
+                id: true,
+                name: true,
+                image: true,
+                catalogVersion: true,
+              },
+            },
           },
         },
       },
@@ -89,7 +96,14 @@ export class CollectionsService {
           include: {
             variant: {
               include: {
-                menuItem: { select: { id: true, name: true, image: true } },
+                menuItem: {
+                  select: {
+                    id: true,
+                    name: true,
+                    image: true,
+                    catalogVersion: true,
+                  },
+                },
               },
             },
           },
@@ -124,7 +138,12 @@ export class CollectionsService {
         id: string;
         name: string;
         price: number;
-        menuItem: { id: string; name: string; image: string | null };
+        menuItem: {
+          id: string;
+          name: string;
+          image: string | null;
+          catalogVersion: number;
+        };
       };
     }[];
     offers: {
@@ -139,19 +158,25 @@ export class CollectionsService {
           id: string;
           name: string;
           price: number;
-          menuItem: { id: string; name: string; image: string | null };
+          menuItem: {
+            id: string;
+            name: string;
+            image: string | null;
+            catalogVersion: number;
+          };
         };
       }[];
     }[];
   }) {
-    const hasNutrition = collection.proteinPer100g !== null
-      && collection.fatPer100g !== null
-      && collection.carbsPer100g !== null
-      && collection.caloriesPer100g !== null
-      && collection.proteinPerServing !== null
-      && collection.fatPerServing !== null
-      && collection.carbsPerServing !== null
-      && collection.caloriesPerServing !== null;
+    const hasNutrition =
+      collection.proteinPer100g !== null &&
+      collection.fatPer100g !== null &&
+      collection.carbsPer100g !== null &&
+      collection.caloriesPer100g !== null &&
+      collection.proteinPerServing !== null &&
+      collection.fatPerServing !== null &&
+      collection.carbsPerServing !== null &&
+      collection.caloriesPerServing !== null;
 
     const mapItems = (sourceItems: typeof collection.items) =>
       sourceItems.map((item) => ({
@@ -160,6 +185,7 @@ export class CollectionsService {
         name: item.variant.menuItem.name,
         variantName: item.variant.name,
         image: item.variant.menuItem.image,
+        catalogVersion: item.variant.menuItem.catalogVersion,
         quantity: item.quantity,
         unitPrice: item.variant.price,
         lineTotal: item.variant.price * item.quantity,
@@ -186,20 +212,22 @@ export class CollectionsService {
       totalPrice: items.reduce((sum, item) => sum + item.lineTotal, 0),
       icon: collection.icon,
       coverImage: collection.coverImage,
-      nutrition: hasNutrition ? {
-        per100g: {
-          protein: collection.proteinPer100g ?? 0,
-          fat: collection.fatPer100g ?? 0,
-          carbs: collection.carbsPer100g ?? 0,
-          calories: collection.caloriesPer100g ?? 0,
-        },
-        perServing: {
-          protein: collection.proteinPerServing ?? 0,
-          fat: collection.fatPerServing ?? 0,
-          carbs: collection.carbsPerServing ?? 0,
-          calories: collection.caloriesPerServing ?? 0,
-        },
-      } : null,
+      nutrition: hasNutrition
+        ? {
+            per100g: {
+              protein: collection.proteinPer100g ?? 0,
+              fat: collection.fatPer100g ?? 0,
+              carbs: collection.carbsPer100g ?? 0,
+              calories: collection.caloriesPer100g ?? 0,
+            },
+            perServing: {
+              protein: collection.proteinPerServing ?? 0,
+              fat: collection.fatPerServing ?? 0,
+              carbs: collection.carbsPerServing ?? 0,
+              calories: collection.caloriesPerServing ?? 0,
+            },
+          }
+        : null,
       position: collection.position,
       restaurant: collection.restaurant,
       items,

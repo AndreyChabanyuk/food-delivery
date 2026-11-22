@@ -652,22 +652,6 @@ async function main() {
       { name: 'Лук', price: 0, groupId: chipotleDeluxeGroup.id },
     ],
   });
-  const removeGroup = await prisma.modifierGroup.create({
-    data: {
-      name: 'Убрать ингредиенты',
-      variantId: chipotleDeluxeVariant.id,
-      minSelect: 0,
-      maxSelect: 10,
-    },
-  });
-  await prisma.modifier.createMany({
-    data: [
-      { name: 'Без сыра', price: 0, groupId: removeGroup.id },
-      { name: 'Без соуса', price: 0, groupId: removeGroup.id },
-      { name: 'Без лука', price: 0, groupId: removeGroup.id },
-    ],
-  });
-
   const snacksMcDonalds = await prisma.menuCategory.create({
     data: {
       name: 'Картофель, снеки и салаты',
@@ -1335,7 +1319,11 @@ async function main() {
     },
   });
   const burgerKingFriesVariant = await prisma.menuItemVariant.create({
-    data: { name: 'Средняя порция', price: 149, menuItemId: burgerKingFries.id },
+    data: {
+      name: 'Средняя порция',
+      price: 149,
+      menuItemId: burgerKingFries.id,
+    },
   });
 
   const rosticsMenu = await prisma.menu.create({
@@ -1739,7 +1727,8 @@ async function main() {
       {
         slug: 'dinner-for-two',
         title: 'Ужин на двоих',
-        description: 'Наборы роллов для спокойного вечера вдвоём — выберите ресторан и цену.',
+        description:
+          'Наборы роллов для спокойного вечера вдвоём — выберите ресторан и цену.',
         budget: 1500,
         icon: 'people',
         coverImage: '/images/categories/Rolls.jpg',
@@ -1757,7 +1746,8 @@ async function main() {
       {
         slug: 'party-evening',
         title: 'Вечеринка',
-        description: 'Выберите набор с бургерами и картофелем фри из нескольких заведений.',
+        description:
+          'Выберите набор с бургерами и картофелем фри из нескольких заведений.',
         budget: 5000,
         icon: 'party',
         coverImage: '/images/categories/Burgers.png',
@@ -1775,7 +1765,8 @@ async function main() {
       {
         slug: 'breakfast-for-week',
         title: 'Завтрак на неделю',
-        description: 'Сытные завтраки из меню Додо Пицца — набор на семь порций.',
+        description:
+          'Сытные завтраки из меню Додо Пицца — набор на семь порций.',
         budget: 3000,
         icon: 'breakfast',
         coverImage: '/images/categories/Syrniki.png',
@@ -1838,31 +1829,123 @@ async function main() {
 
   await prisma.orderCollectionItem.createMany({
     data: [
-      { collectionId: collectionIds["dinner-for-two"], variantId: philadelphiaVariant.id, quantity: 2, position: 0 },
-      { collectionId: collectionIds["party-evening"], variantId: bigHitVariant.id, quantity: 4, position: 0 },
-      { collectionId: collectionIds["party-evening"], variantId: frenchFriesVariant.id, quantity: 4, position: 1 },
-      { collectionId: collectionIds["party-evening"], variantId: colaCherryVariant.id, quantity: 4, position: 2 },
-      { collectionId: collectionIds["party-evening"], variantId: caesarSaladVariant.id, quantity: 2, position: 3 },
-      { collectionId: collectionIds["party-evening"], variantId: strawberryCreamPieVariant.id, quantity: 4, position: 4 },
-      { collectionId: collectionIds['breakfast-for-week'], variantId: syrnikiVariant.id, quantity: 7, position: 0 },
-      { collectionId: collectionIds['breakfast-for-week'], variantId: hashbrownVariant.id, quantity: 7, position: 1 },
-      { collectionId: collectionIds['after-workout'], variantId: chipotleDeluxeVariant.id, quantity: 2, position: 0 },
-      { collectionId: collectionIds['after-workout'], variantId: caesarSaladVariant.id, quantity: 1, position: 1 },
-      { collectionId: collectionIds['after-workout'], variantId: colaCherryVariant.id, quantity: 1, position: 2 },
-      { collectionId: collectionIds['office-lunch'], variantId: pepperoniVariant.id, quantity: 3, position: 0 },
+      {
+        collectionId: collectionIds['dinner-for-two'],
+        variantId: philadelphiaVariant.id,
+        quantity: 2,
+        position: 0,
+      },
+      {
+        collectionId: collectionIds['party-evening'],
+        variantId: bigHitVariant.id,
+        quantity: 4,
+        position: 0,
+      },
+      {
+        collectionId: collectionIds['party-evening'],
+        variantId: frenchFriesVariant.id,
+        quantity: 4,
+        position: 1,
+      },
+      {
+        collectionId: collectionIds['party-evening'],
+        variantId: colaCherryVariant.id,
+        quantity: 4,
+        position: 2,
+      },
+      {
+        collectionId: collectionIds['party-evening'],
+        variantId: caesarSaladVariant.id,
+        quantity: 2,
+        position: 3,
+      },
+      {
+        collectionId: collectionIds['party-evening'],
+        variantId: strawberryCreamPieVariant.id,
+        quantity: 4,
+        position: 4,
+      },
+      {
+        collectionId: collectionIds['breakfast-for-week'],
+        variantId: syrnikiVariant.id,
+        quantity: 7,
+        position: 0,
+      },
+      {
+        collectionId: collectionIds['breakfast-for-week'],
+        variantId: hashbrownVariant.id,
+        quantity: 7,
+        position: 1,
+      },
+      {
+        collectionId: collectionIds['after-workout'],
+        variantId: chipotleDeluxeVariant.id,
+        quantity: 2,
+        position: 0,
+      },
+      {
+        collectionId: collectionIds['after-workout'],
+        variantId: caesarSaladVariant.id,
+        quantity: 1,
+        position: 1,
+      },
+      {
+        collectionId: collectionIds['after-workout'],
+        variantId: colaCherryVariant.id,
+        quantity: 1,
+        position: 2,
+      },
+      {
+        collectionId: collectionIds['office-lunch'],
+        variantId: pepperoniVariant.id,
+        quantity: 3,
+        position: 0,
+      },
     ],
   });
 
   await prisma.orderCollectionOffer.createMany({
     data: [
-      { collectionId: collectionIds['dinner-for-two'], restaurantId: tanuki.id, position: 0 },
-      { collectionId: collectionIds['dinner-for-two'], restaurantId: sushiWok.id, position: 1 },
-      { collectionId: collectionIds['party-evening'], restaurantId: vkusnoITochka.id, position: 0 },
-      { collectionId: collectionIds['party-evening'], restaurantId: burgerKing.id, position: 1 },
-      { collectionId: collectionIds['party-evening'], restaurantId: rostics.id, position: 2 },
-      { collectionId: collectionIds['after-workout'], restaurantId: vkusnoITochka.id, position: 0 },
-      { collectionId: collectionIds['after-workout'], restaurantId: burgerKing.id, position: 1 },
-      { collectionId: collectionIds['after-workout'], restaurantId: rostics.id, position: 2 },
+      {
+        collectionId: collectionIds['dinner-for-two'],
+        restaurantId: tanuki.id,
+        position: 0,
+      },
+      {
+        collectionId: collectionIds['dinner-for-two'],
+        restaurantId: sushiWok.id,
+        position: 1,
+      },
+      {
+        collectionId: collectionIds['party-evening'],
+        restaurantId: vkusnoITochka.id,
+        position: 0,
+      },
+      {
+        collectionId: collectionIds['party-evening'],
+        restaurantId: burgerKing.id,
+        position: 1,
+      },
+      {
+        collectionId: collectionIds['party-evening'],
+        restaurantId: rostics.id,
+        position: 2,
+      },
+      {
+        collectionId: collectionIds['after-workout'],
+        restaurantId: vkusnoITochka.id,
+        position: 0,
+      },
+      {
+        collectionId: collectionIds['after-workout'],
+        restaurantId: burgerKing.id,
+        position: 1,
+      },
+      {
+        collectionId: collectionIds['after-workout'],
+        restaurantId: rostics.id,
+        position: 2,
+      },
     ],
   });
 
@@ -1870,43 +1953,1068 @@ async function main() {
     select: { id: true, collectionId: true, restaurantId: true },
   });
   const offerIds = Object.fromEntries(
-    seededOffers.map((offer) => [`${offer.collectionId}:${offer.restaurantId}`, offer.id]),
+    seededOffers.map((offer) => [
+      `${offer.collectionId}:${offer.restaurantId}`,
+      offer.id,
+    ]),
   );
   const offerId = (collectionSlug: string, restaurantId: string): string => {
     const id = offerIds[`${collectionIds[collectionSlug]}:${restaurantId}`];
-    if (!id) throw new Error(`Offer not found: ${collectionSlug} / ${restaurantId}`);
+    if (!id)
+      throw new Error(`Offer not found: ${collectionSlug} / ${restaurantId}`);
     return id;
   };
 
   await prisma.orderCollectionOfferItem.createMany({
     data: [
-      { offerId: offerId('dinner-for-two', tanuki.id), variantId: philadelphiaVariant.id, quantity: 2, position: 0 },
-      { offerId: offerId('dinner-for-two', sushiWok.id), variantId: sushiWokPhiladelphiaVariant.id, quantity: 2, position: 0 },
+      {
+        offerId: offerId('dinner-for-two', tanuki.id),
+        variantId: philadelphiaVariant.id,
+        quantity: 2,
+        position: 0,
+      },
+      {
+        offerId: offerId('dinner-for-two', sushiWok.id),
+        variantId: sushiWokPhiladelphiaVariant.id,
+        quantity: 2,
+        position: 0,
+      },
 
-      { offerId: offerId('party-evening', vkusnoITochka.id), variantId: bigHitVariant.id, quantity: 4, position: 0 },
-      { offerId: offerId('party-evening', vkusnoITochka.id), variantId: frenchFriesVariant.id, quantity: 4, position: 1 },
-      { offerId: offerId('party-evening', vkusnoITochka.id), variantId: colaCherryVariant.id, quantity: 4, position: 2 },
-      { offerId: offerId('party-evening', vkusnoITochka.id), variantId: caesarSaladVariant.id, quantity: 2, position: 3 },
-      { offerId: offerId('party-evening', vkusnoITochka.id), variantId: strawberryCreamPieVariant.id, quantity: 4, position: 4 },
-      { offerId: offerId('party-evening', burgerKing.id), variantId: whopperVariant.id, quantity: 4, position: 0 },
-      { offerId: offerId('party-evening', burgerKing.id), variantId: burgerKingFriesVariant.id, quantity: 4, position: 1 },
-      { offerId: offerId('party-evening', rostics.id), variantId: rosticsBurgerVariant.id, quantity: 4, position: 0 },
-      { offerId: offerId('party-evening', rostics.id), variantId: rosticsFriesVariant.id, quantity: 4, position: 1 },
+      {
+        offerId: offerId('party-evening', vkusnoITochka.id),
+        variantId: bigHitVariant.id,
+        quantity: 4,
+        position: 0,
+      },
+      {
+        offerId: offerId('party-evening', vkusnoITochka.id),
+        variantId: frenchFriesVariant.id,
+        quantity: 4,
+        position: 1,
+      },
+      {
+        offerId: offerId('party-evening', vkusnoITochka.id),
+        variantId: colaCherryVariant.id,
+        quantity: 4,
+        position: 2,
+      },
+      {
+        offerId: offerId('party-evening', vkusnoITochka.id),
+        variantId: caesarSaladVariant.id,
+        quantity: 2,
+        position: 3,
+      },
+      {
+        offerId: offerId('party-evening', vkusnoITochka.id),
+        variantId: strawberryCreamPieVariant.id,
+        quantity: 4,
+        position: 4,
+      },
+      {
+        offerId: offerId('party-evening', burgerKing.id),
+        variantId: whopperVariant.id,
+        quantity: 4,
+        position: 0,
+      },
+      {
+        offerId: offerId('party-evening', burgerKing.id),
+        variantId: burgerKingFriesVariant.id,
+        quantity: 4,
+        position: 1,
+      },
+      {
+        offerId: offerId('party-evening', rostics.id),
+        variantId: rosticsBurgerVariant.id,
+        quantity: 4,
+        position: 0,
+      },
+      {
+        offerId: offerId('party-evening', rostics.id),
+        variantId: rosticsFriesVariant.id,
+        quantity: 4,
+        position: 1,
+      },
 
-      { offerId: offerId('after-workout', vkusnoITochka.id), variantId: chipotleDeluxeVariant.id, quantity: 2, position: 0 },
-      { offerId: offerId('after-workout', vkusnoITochka.id), variantId: caesarSaladVariant.id, quantity: 1, position: 1 },
-      { offerId: offerId('after-workout', vkusnoITochka.id), variantId: colaCherryVariant.id, quantity: 1, position: 2 },
-      { offerId: offerId('after-workout', burgerKing.id), variantId: whopperVariant.id, quantity: 1, position: 0 },
-      { offerId: offerId('after-workout', burgerKing.id), variantId: burgerKingFriesVariant.id, quantity: 1, position: 1 },
-      { offerId: offerId('after-workout', rostics.id), variantId: rosticsBurgerVariant.id, quantity: 1, position: 0 },
-      { offerId: offerId('after-workout', rostics.id), variantId: rosticsFriesVariant.id, quantity: 1, position: 1 },
+      {
+        offerId: offerId('after-workout', vkusnoITochka.id),
+        variantId: chipotleDeluxeVariant.id,
+        quantity: 2,
+        position: 0,
+      },
+      {
+        offerId: offerId('after-workout', vkusnoITochka.id),
+        variantId: caesarSaladVariant.id,
+        quantity: 1,
+        position: 1,
+      },
+      {
+        offerId: offerId('after-workout', vkusnoITochka.id),
+        variantId: colaCherryVariant.id,
+        quantity: 1,
+        position: 2,
+      },
+      {
+        offerId: offerId('after-workout', burgerKing.id),
+        variantId: whopperVariant.id,
+        quantity: 1,
+        position: 0,
+      },
+      {
+        offerId: offerId('after-workout', burgerKing.id),
+        variantId: burgerKingFriesVariant.id,
+        quantity: 1,
+        position: 1,
+      },
+      {
+        offerId: offerId('after-workout', rostics.id),
+        variantId: rosticsBurgerVariant.id,
+        quantity: 1,
+        position: 0,
+      },
+      {
+        offerId: offerId('after-workout', rostics.id),
+        variantId: rosticsFriesVariant.id,
+        quantity: 1,
+        position: 1,
+      },
     ],
   });
+
+  // Names follow public restaurant menus; seed prices and nutrition are demo estimates that managers can edit.
+  type SeedIngredient = {
+    name: string;
+    canRemove: boolean;
+    isRequired?: boolean;
+  };
+  const estimateIngredientNutrition = (name: string) => {
+    const value = name.toLocaleLowerCase('ru-RU');
+    const grams = /тест/.test(value)
+      ? 220
+      : /булоч|леп[её]ш/.test(value)
+        ? 55
+        : /рис/.test(value)
+          ? 120
+          : /нори/.test(value)
+            ? 3
+            : /две говяж/.test(value)
+              ? 180
+              : /котлет|куриц|говяж|лосос|угор|кревет|краб|пепперони|ветчин|бекон/.test(value)
+                ? /пепперони|ветчин|бекон/.test(value) ? 35 : 50
+                : /моцарел|чеддер|пармезан|дорблю|сыр/.test(value)
+                  ? /моцарел/.test(value) ? 85 : 25
+          : /томатн.*соус|соус/.test(value)
+                    ? 35
+                    : /огур|помидор|салат|лук|перец|авокадо|кунжут|гриб|шампиньон/.test(value)
+                      ? 15
+                      : 25;
+    const profile: [number, number, number, number] = /сыр|моцарел|чеддер|пармезан|дорблю/.test(value)
+      ? [23, 29, 2, 360]
+      : /соус/.test(value)
+        ? [1, 20, 25, 300]
+        : /тест|булоч|леп[её]ш/.test(value)
+          ? [9, 4, 50, 280]
+          : /рис/.test(value)
+            ? [3, 0.3, 28, 130]
+            : /кревет|лосос|угор|краб/.test(value)
+              ? [18, 5, 2, 125]
+              : /куриц|котлет|говяж|пепперони|ветчин|бекон/.test(value)
+                ? [21, 13, 3, 220]
+                : [1, 0.3, 5, 30];
+    const [protein, fat, carbs, calories] = profile;
+    const portion = (per100g: number) => Math.round((grams * per100g) / 100 * 10) / 10;
+    return {
+      gramsPerReferenceServing: grams,
+      proteinPerReferenceServing: portion(protein),
+      fatPerReferenceServing: portion(fat),
+      carbsPerReferenceServing: portion(carbs),
+      caloriesPerReferenceServing: portion(calories),
+      nutritionIsEstimate: true,
+    };
+  };
+  type SeedDish = {
+    name: string;
+    description: string;
+    price: number;
+    grams: number;
+    nutrition: [number, number, number, number];
+    image: string;
+    ingredients?: SeedIngredient[];
+  };
+  const addIngredients = async (
+    itemId: string,
+    ingredients: SeedIngredient[],
+  ) => {
+    if (!ingredients.length) return;
+    await prisma.menuItemIngredient.createMany({
+      data: ingredients.map(
+        ({ name, canRemove, isRequired = !canRemove }, position) => ({
+          menuItemId: itemId,
+          name,
+          canRemove,
+          isRequired,
+          ...estimateIngredientNutrition(name),
+          position,
+        }),
+      ),
+    });
+  };
+  const fillMenuCategory = async (
+    restaurantSlug: string,
+    categorySlug: string,
+    target: number,
+    dishes: SeedDish[],
+  ) => {
+    const category = await prisma.menuCategory.findFirst({
+      where: {
+        menu: { restaurant: { slug: restaurantSlug } },
+        OR: [{ category: { slug: categorySlug } }, { id: categorySlug }],
+      },
+      include: { items: { select: { id: true } } },
+    });
+    if (!category) return;
+    for (const dish of dishes.slice(
+      0,
+      Math.max(0, target - category.items.length),
+    )) {
+      await prisma.menuItem.create({
+        data: {
+          name: dish.name,
+          description: dish.description,
+          image: dish.image,
+          categoryId: category.id,
+          ...(dish.ingredients?.length
+            ? {
+                ingredients: {
+                  create: dish.ingredients.map(
+                    (
+                      { name, canRemove, isRequired = !canRemove },
+                      position,
+                    ) => ({
+                      name,
+                      canRemove,
+                      isRequired,
+                      ...estimateIngredientNutrition(name),
+                      position,
+                    }),
+                  ),
+                },
+              }
+            : {}),
+          variants: {
+            create: (restaurantSlug === 'dodo-pizza' && categorySlug === 'pizza'
+              ? [
+                  { name: '25 см', scale: (25 / 30) ** 2, priceScale: 0.72 },
+                  { name: '30 см', scale: 1, priceScale: 1 },
+                  { name: '40 см', scale: (40 / 30) ** 2, priceScale: 1.55 },
+                ]
+              : [{ name: 'Стандарт', scale: 1, priceScale: 1 }]
+            ).map(({ name, scale, priceScale }) => {
+              const grams = Math.round(dish.grams * scale);
+              const nutrition = dish.nutrition.map(
+                (value) => Math.round(value * scale * 10) / 10,
+              );
+              return {
+                name,
+                price: Math.round(dish.price * priceScale),
+                servingGrams: grams,
+                proteinPerServing: nutrition[0],
+                fatPerServing: nutrition[1],
+                carbsPerServing: nutrition[2],
+                caloriesPerServing: nutrition[3],
+                proteinPer100g:
+                  Math.round((nutrition[0] / grams) * 100 * 10) / 10,
+                fatPer100g: Math.round((nutrition[1] / grams) * 100 * 10) / 10,
+                carbsPer100g:
+                  Math.round((nutrition[2] / grams) * 100 * 10) / 10,
+                caloriesPer100g: Math.round((nutrition[3] / grams) * 100),
+                nutritionIsEstimate: true,
+              };
+            }),
+          },
+        },
+      });
+    }
+  };
+  const seedNutritionEstimate = async (
+    restaurantSlug: string,
+    categorySlug: string,
+    grams: number,
+    nutrition: [number, number, number, number],
+  ) => {
+    const categoryFilter = {
+      menu: { restaurant: { slug: restaurantSlug } },
+      OR: [{ category: { slug: categorySlug } }, { id: categorySlug }],
+    };
+    await prisma.menuItemVariant.updateMany({
+      where: {
+        menuItem: { category: categoryFilter },
+        proteinPerServing: { not: null },
+      },
+      data: { nutritionIsEstimate: true },
+    });
+    const missingNutrition = await prisma.menuItemVariant.findMany({
+      where: {
+        menuItem: { category: categoryFilter },
+        proteinPerServing: null,
+      },
+      select: { id: true, name: true, servingGrams: true },
+    });
+    for (const variant of missingNutrition) {
+      const pizzaDiameter = variant.name.match(/\b(25|30|40)\s*см\b/i);
+      const inferredGrams =
+        variant.servingGrams ??
+        (pizzaDiameter
+          ? Math.round(grams * (Number(pizzaDiameter[1]) / 30) ** 2)
+          : /маленьк|small/i.test(variant.name)
+          ? 80
+          : /средн|medium/i.test(variant.name)
+            ? 110
+            : /больш|large|гранд/i.test(variant.name)
+              ? 180
+              : grams);
+      const scale = inferredGrams / grams;
+      const servingNutrition = nutrition.map(
+        (value) => Math.round(value * scale * 10) / 10,
+      );
+      await prisma.menuItemVariant.update({
+        where: { id: variant.id },
+        data: {
+          servingGrams: inferredGrams,
+          proteinPerServing: servingNutrition[0],
+          fatPerServing: servingNutrition[1],
+          carbsPerServing: servingNutrition[2],
+          caloriesPerServing: servingNutrition[3],
+          proteinPer100g: Math.round((nutrition[0] / grams) * 100 * 10) / 10,
+          fatPer100g: Math.round((nutrition[1] / grams) * 100 * 10) / 10,
+          carbsPer100g: Math.round((nutrition[2] / grams) * 100 * 10) / 10,
+          caloriesPer100g: Math.round((nutrition[3] / grams) * 100),
+          nutritionIsEstimate: true,
+        },
+      });
+    }
+  };
+
+  await Promise.all([
+    addIngredients(whopper.id, [
+      { name: 'Булочка с кунжутом', canRemove: false },
+      { name: 'Говяжья котлета на огне', canRemove: false },
+      { name: 'Помидор', canRemove: true },
+      { name: 'Салат', canRemove: true },
+      { name: 'Лук', canRemove: true },
+      { name: 'Маринованные огурцы', canRemove: true },
+      { name: 'Соус', canRemove: true },
+    ]),
+    addIngredients(rosticsBurger.id, [
+      { name: 'Булочка', canRemove: false },
+      { name: 'Куриная котлета в панировке', canRemove: false },
+      { name: 'Салат', canRemove: true },
+      { name: 'Помидор', canRemove: true },
+      { name: 'Соус', canRemove: true },
+    ]),
+    addIngredients(pepperoni.id, [
+      { name: 'Тесто', canRemove: false },
+      { name: 'Томатный соус', canRemove: true },
+      { name: 'Моцарелла', canRemove: true },
+      { name: 'Пепперони', canRemove: true },
+    ]),
+    addIngredients(bigSpeshial.id, [
+      { name: 'Булочка с кунжутом', canRemove: false },
+      { name: 'Говяжья котлета', canRemove: false },
+      { name: 'Сыр Эмменталь', canRemove: true },
+      { name: 'Помидор', canRemove: true },
+      { name: 'Салат', canRemove: true },
+      { name: 'Соус с дымком', canRemove: true },
+    ]),
+    addIngredients(bigHit.id, [
+      { name: 'Булочка с кунжутом', canRemove: false },
+      { name: 'Две говяжьи котлеты', canRemove: false },
+      { name: 'Маринованные огурцы', canRemove: true },
+      { name: 'Салат Айсберг', canRemove: true },
+      { name: 'Сыр Чеддер', canRemove: true },
+      { name: 'Соус Биг Хит', canRemove: true },
+    ]),
+    addIngredients(chickenBurger.id, [
+      { name: 'Булочка', canRemove: false },
+      { name: 'Куриная котлета', canRemove: false },
+      { name: 'Салат', canRemove: true },
+      { name: 'Фирменный соус', canRemove: true },
+    ]),
+    addIngredients(hamburger.id, [
+      { name: 'Булочка', canRemove: false },
+      { name: 'Говяжья котлета', canRemove: false },
+      { name: 'Горчица', canRemove: true },
+      { name: 'Кетчуп', canRemove: true },
+      { name: 'Лук', canRemove: true },
+      { name: 'Маринованный огурец', canRemove: true },
+    ]),
+    addIngredients(chipotleDeluxe.id, [
+      { name: 'Булочка с кунжутом', canRemove: false },
+      { name: 'Говяжья котлета', canRemove: false },
+      { name: 'Сыр Чеддер', canRemove: true },
+      { name: 'Салат', canRemove: true },
+      { name: 'Помидор', canRemove: true },
+      { name: 'Лук', canRemove: true },
+      { name: 'Маринованные огурцы', canRemove: true },
+      { name: 'Соус Чипотл', canRemove: true },
+    ]),
+    addIngredients(philadelphia.id, [
+      { name: 'Рис', canRemove: false },
+      { name: 'Нори', canRemove: false },
+      { name: 'Лосось', canRemove: false },
+      { name: 'Сливочный сыр', canRemove: false },
+      { name: 'Огурец', canRemove: true },
+    ]),
+    addIngredients(california.id, [
+      { name: 'Рис', canRemove: false },
+      { name: 'Нори', canRemove: false },
+      { name: 'Крабовая начинка', canRemove: false },
+      { name: 'Авокадо', canRemove: true },
+      { name: 'Огурец', canRemove: true },
+    ]),
+  ]);
+
+  await fillMenuCategory('vkusno-i-tochka', 'burgers', 10, [
+    {
+      name: 'Гранд',
+      description: 'Говяжья котлета, сыр, салат, лук и фирменный соус.',
+      price: 239,
+      grams: 210,
+      nutrition: [22, 24, 34, 440],
+      image: '/images/categories/Burgers.png',
+      ingredients: [
+        { name: 'Булочка', canRemove: false },
+        { name: 'Говяжья котлета', canRemove: false },
+        { name: 'Сыр', canRemove: true },
+        { name: 'Салат', canRemove: true },
+        { name: 'Лук', canRemove: true },
+        { name: 'Фирменный соус', canRemove: true },
+      ],
+    },
+    {
+      name: 'Двойной Чизбургер',
+      description: 'Две говяжьи котлеты, сыр, огурец, лук и кетчуп.',
+      price: 229,
+      grams: 175,
+      nutrition: [20, 23, 30, 405],
+      image: '/images/categories/Burgers.png',
+      ingredients: [
+        { name: 'Булочка', canRemove: false },
+        { name: 'Две говяжьи котлеты', canRemove: false },
+        { name: 'Сыр', canRemove: true },
+        { name: 'Огурец', canRemove: true },
+        { name: 'Лук', canRemove: true },
+        { name: 'Кетчуп', canRemove: true },
+      ],
+    },
+    {
+      name: 'Чикен Премьер',
+      description: 'Куриная котлета в панировке, салат, сыр и соус.',
+      price: 259,
+      grams: 210,
+      nutrition: [18, 22, 39, 420],
+      image: '/images/categories/Burgers.png',
+      ingredients: [
+        { name: 'Булочка', canRemove: false },
+        { name: 'Куриная котлета', canRemove: false },
+        { name: 'Сыр', canRemove: true },
+        { name: 'Салат', canRemove: true },
+        { name: 'Соус', canRemove: true },
+      ],
+    },
+    {
+      name: 'Фиш Бургер',
+      description: 'Рыбная котлета в панировке, салат и соус.',
+      price: 279,
+      grams: 190,
+      nutrition: [14, 19, 35, 360],
+      image: '/images/categories/Burgers.png',
+      ingredients: [
+        { name: 'Булочка', canRemove: false },
+        { name: 'Рыбная котлета', canRemove: false },
+        { name: 'Салат', canRemove: true },
+        { name: 'Соус', canRemove: true },
+      ],
+    },
+    {
+      name: 'Биг Чикен бургер Кунжутный',
+      description: 'Куриная котлета, кунжутная булочка, салат и соус.',
+      price: 345,
+      grams: 321,
+      nutrition: [27, 30, 44, 570],
+      image: '/images/categories/Burgers.png',
+      ingredients: [
+        { name: 'Булочка с кунжутом', canRemove: false },
+        { name: 'Куриная котлета', canRemove: false },
+        { name: 'Салат', canRemove: true },
+        { name: 'Сыр', canRemove: true },
+        { name: 'Соус', canRemove: true },
+      ],
+    },
+  ]);
+  await fillMenuCategory('vkusno-i-tochka', 'desserts', 5, [
+    {
+      name: 'Пирожок Лесные ягоды-кремчиз',
+      description: 'Хрустящее тесто с ягодной начинкой и кремчизом.',
+      price: 100,
+      grams: 79,
+      nutrition: [3, 11, 30, 235],
+      image: '/images/home/strawberry-cream-pie.webp',
+    },
+    {
+      name: 'Венецианские пончики',
+      description: 'Небольшие пончики с сахарной посыпкой.',
+      price: 172,
+      grams: 80,
+      nutrition: [5, 16, 39, 325],
+      image: '/images/categories/Deserts.png',
+    },
+    {
+      name: 'Айс Де Люкс Карамель',
+      description: 'Мороженое с карамельным топпингом.',
+      price: 179,
+      grams: 180,
+      nutrition: [5, 11, 34, 255],
+      image: '/images/categories/Deserts.png',
+    },
+    {
+      name: 'Маффин с шоколадом',
+      description: 'Мягкий шоколадный маффин.',
+      price: 129,
+      grams: 100,
+      nutrition: [5, 17, 48, 365],
+      image: '/images/categories/Deserts.png',
+    },
+  ]);
+  await fillMenuCategory('vkusno-i-tochka', 'snacks-salads', 6, [
+    {
+      name: 'Стрипсы',
+      description: 'Куриное филе в хрустящей панировке.',
+      price: 167,
+      grams: 120,
+      nutrition: [21, 12, 18, 260],
+      image: '/images/categories/Salads.png',
+    },
+    {
+      name: 'Куриные крылышки',
+      description: 'Куриные крылышки с пряностями.',
+      price: 192,
+      grams: 150,
+      nutrition: [20, 17, 8, 270],
+      image: '/images/categories/Salads.png',
+    },
+    {
+      name: 'Картофель по-деревенски',
+      description: 'Картофельные дольки с золотистой корочкой.',
+      price: 133,
+      grams: 150,
+      nutrition: [4, 14, 39, 300],
+      image: '/images/home/french-fries.webp',
+    },
+    {
+      name: 'Салат Цезарь с креветками',
+      description: 'Айсберг, креветки, томаты, сыр и соус Цезарь.',
+      price: 269,
+      grams: 146,
+      nutrition: [13, 14, 12, 230],
+      image: '/images/home/caesar-salad.webp',
+      ingredients: [
+        { name: 'Салат Айсберг', canRemove: false },
+        { name: 'Креветки', canRemove: false },
+        { name: 'Томаты', canRemove: true },
+        { name: 'Сыр', canRemove: true },
+        { name: 'Соус Цезарь', canRemove: true },
+      ],
+    },
+  ]);
+
+  await fillMenuCategory('tanuki', 'rolls', 10, [
+    {
+      name: 'Ролл Тануки',
+      description:
+        'Ролл с креветкой, краб-миксом, авокадо, сливочным сыром, огурцом и фирменными соусами.',
+      price: 590,
+      grams: 220,
+      nutrition: [16, 11, 48, 360],
+      image: '/images/home/philadelphia-rolls.webp',
+      ingredients: [
+        { name: 'Рис', canRemove: false },
+        { name: 'Нори', canRemove: false },
+        { name: 'Креветка', canRemove: false },
+        { name: 'Краб-микс', canRemove: false },
+        { name: 'Авокадо', canRemove: false },
+        { name: 'Сливочный сыр', canRemove: false },
+        { name: 'Огурец', canRemove: true },
+        { name: 'Кунжут', canRemove: true },
+      ],
+    },
+    {
+      name: 'Ролл Аригато',
+      description:
+        'Ролл с креветкой, авокадо, огурцом, темпурой и фирменными соусами.',
+      price: 650,
+      grams: 240,
+      nutrition: [17, 14, 48, 390],
+      image: '/images/home/philadelphia-rolls.webp',
+      ingredients: [
+        { name: 'Рис', canRemove: false },
+        { name: 'Нори', canRemove: false },
+        { name: 'Креветка', canRemove: false },
+        { name: 'Темпура', canRemove: false },
+        { name: 'Авокадо', canRemove: false },
+        { name: 'Огурец', canRemove: true },
+        { name: 'Фирменный соус', canRemove: true },
+      ],
+    },
+    {
+      name: 'Ролл Прайм',
+      description: 'Фирменный ролл из меню Тануки.',
+      price: 690,
+      grams: 230,
+      nutrition: [16, 15, 45, 380],
+      image: '/images/home/philadelphia-rolls.webp',
+    },
+    {
+      name: 'Ролл Калифорния Хот',
+      description: 'Запечённый ролл в стиле Калифорния с фирменным соусом.',
+      price: 520,
+      grams: 220,
+      nutrition: [12, 10, 50, 340],
+      image: '/images/home/philadelphia-rolls.webp',
+      ingredients: [
+        { name: 'Рис', canRemove: false },
+        { name: 'Нори', canRemove: false },
+        { name: 'Краб-микс', canRemove: false },
+        { name: 'Огурец', canRemove: true },
+        { name: 'Запечённый соус', canRemove: true },
+      ],
+    },
+    {
+      name: 'Ролл Когасэ',
+      description: 'Фирменный ролл из актуального меню Тануки.',
+      price: 560,
+      grams: 210,
+      nutrition: [18, 8, 48, 330],
+      image: '/images/home/philadelphia-rolls.webp',
+      ingredients: [
+        { name: 'Рис', canRemove: false },
+        { name: 'Нори', canRemove: false },
+        { name: 'Рис', canRemove: false },
+        { name: 'Нори', canRemove: false },
+        { name: 'Начинка ролла', canRemove: false },
+      ],
+    },
+    {
+      name: 'Ролл Даку',
+      description:
+        'Ролл с жареным угрём, огурцом, авокадо, сливочным сыром, тобико и соусами.',
+      price: 390,
+      grams: 200,
+      nutrition: [7, 8, 51, 300],
+      image: '/images/home/philadelphia-rolls.webp',
+      ingredients: [
+        { name: 'Рис', canRemove: false },
+        { name: 'Нори', canRemove: false },
+        { name: 'Угорь', canRemove: false },
+        { name: 'Сливочный сыр', canRemove: false },
+        { name: 'Огурец', canRemove: true },
+        { name: 'Авокадо', canRemove: true },
+      ],
+    },
+    {
+      name: 'Ролл Креветка Васаби',
+      description:
+        'Ролл с креветкой, авокадо, огурцом, салатом, миндалём и соусом васаби.',
+      price: 620,
+      grams: 240,
+      nutrition: [17, 14, 46, 380],
+      image: '/images/home/philadelphia-rolls.webp',
+      ingredients: [
+        { name: 'Рис', canRemove: false },
+        { name: 'Нори', canRemove: false },
+        { name: 'Креветка', canRemove: false },
+        { name: 'Авокадо', canRemove: false },
+        { name: 'Огурец', canRemove: true },
+        { name: 'Салат Айсберг', canRemove: true },
+      ],
+    },
+    {
+      name: 'Ролл Карамельный угорь',
+      description:
+        'Ролл с угрём, лососем, авокадо, сливочным сыром, кунжутом и соусом унаги.',
+      price: 590,
+      grams: 230,
+      nutrition: [15, 13, 49, 370],
+      image: '/images/home/philadelphia-rolls.webp',
+      ingredients: [
+        { name: 'Рис', canRemove: false },
+        { name: 'Нори', canRemove: false },
+        { name: 'Угорь', canRemove: false },
+        { name: 'Лосось', canRemove: false },
+        { name: 'Авокадо', canRemove: false },
+        { name: 'Кунжут', canRemove: true },
+        { name: 'Соус унаги', canRemove: true },
+      ],
+    },
+    {
+      name: 'Ролл с креветкой',
+      description: 'Креветка, сливочный сыр, рис и нори.',
+      price: 550,
+      grams: 220,
+      nutrition: [15, 12, 47, 350],
+      image: '/images/home/philadelphia-rolls.webp',
+    },
+  ]);
+  await fillMenuCategory('tanuki', hotTanuki.id, 5, [
+    {
+      name: 'Лапша с курицей',
+      description: 'Яичная лапша с курицей и овощами.',
+      price: 520,
+      grams: 220,
+      nutrition: [24, 9, 34, 310],
+      image: '/images/categories/HotEat.png',
+    },
+    {
+      name: 'Рамен с курицей',
+      description: 'Рамен с курицей и насыщенным бульоном.',
+      price: 590,
+      grams: 300,
+      nutrition: [23, 15, 40, 390],
+      image: '/images/categories/HotEat.png',
+    },
+    {
+      name: 'Тануки-ям с курицей',
+      description: 'Острый суп с курицей и овощами.',
+      price: 620,
+      grams: 300,
+      nutrition: [21, 14, 29, 320],
+      image: '/images/categories/HotEat.png',
+    },
+    {
+      name: 'Гёдза с курицей и овощами',
+      description: 'Японские пельмени с курицей и овощами.',
+      price: 490,
+      grams: 160,
+      nutrition: [16, 12, 31, 300],
+      image: '/images/categories/HotEat.png',
+    },
+  ]);
+  await fillMenuCategory('sushi-wok', 'rolls', 6, [
+    {
+      name: 'Калифорния',
+      description: 'Крабовая начинка, авокадо, огурец и рис.',
+      price: 360,
+      grams: 210,
+      nutrition: [11, 9, 48, 320],
+      image: '/images/home/philadelphia-rolls.webp',
+    },
+    {
+      name: 'Канада',
+      description: 'Угорь, сливочный сыр, огурец и рис.',
+      price: 440,
+      grams: 230,
+      nutrition: [16, 14, 46, 370],
+      image: '/images/home/philadelphia-rolls.webp',
+    },
+    {
+      name: 'Ролл с огурцом',
+      description: 'Рис, нори и свежий огурец.',
+      price: 220,
+      grams: 180,
+      nutrition: [5, 2, 42, 210],
+      image: '/images/home/philadelphia-rolls.webp',
+    },
+    {
+      name: 'Запечённый ролл с крабом',
+      description: 'Крабовая начинка, рис, нори и запечённый соус.',
+      price: 390,
+      grams: 230,
+      nutrition: [12, 13, 45, 350],
+      image: '/images/home/philadelphia-rolls.webp',
+    },
+    {
+      name: 'Темпура с лососем',
+      description: 'Лосось в темпуре с рисом и нори.',
+      price: 430,
+      grams: 230,
+      nutrition: [16, 13, 44, 350],
+      image: '/images/home/philadelphia-rolls.webp',
+    },
+  ]);
+  await fillMenuCategory('dodo-pizza', 'pizza', 6, [
+    {
+      name: 'Четыре сыра',
+      description: 'Моцарелла, чеддер, дорблю и пармезан.',
+      price: 620,
+      grams: 470,
+      nutrition: [52, 46, 142, 1190],
+      image: '/images/categories/Pizza.png',
+      ingredients: [
+        { name: 'Тесто', canRemove: false },
+        { name: 'Моцарелла', canRemove: true },
+        { name: 'Чеддер', canRemove: true },
+        { name: 'Дорблю', canRemove: true },
+        { name: 'Пармезан', canRemove: true },
+      ],
+    },
+    {
+      name: 'Маргарита',
+      description: 'Моцарелла, томаты и томатный соус.',
+      price: 490,
+      grams: 430,
+      nutrition: [40, 34, 132, 1010],
+      image: '/images/categories/Pizza.png',
+      ingredients: [
+        { name: 'Тесто', canRemove: false },
+        { name: 'Томатный соус', canRemove: true },
+        { name: 'Моцарелла', canRemove: true },
+        { name: 'Томаты', canRemove: true },
+      ],
+    },
+    {
+      name: 'Ветчина и грибы',
+      description: 'Ветчина, шампиньоны, моцарелла и томатный соус.',
+      price: 590,
+      grams: 480,
+      nutrition: [48, 40, 140, 1120],
+      image: '/images/categories/Pizza.png',
+      ingredients: [
+        { name: 'Тесто', canRemove: false },
+        { name: 'Томатный соус', canRemove: true },
+        { name: 'Моцарелла', canRemove: true },
+        { name: 'Ветчина', canRemove: true },
+        { name: 'Шампиньоны', canRemove: true },
+      ],
+    },
+    {
+      name: 'Мясная',
+      description: 'Ветчина, пепперони, бекон и моцарелла.',
+      price: 690,
+      grams: 500,
+      nutrition: [55, 50, 145, 1300],
+      image: '/images/categories/Pizza.png',
+      ingredients: [
+        { name: 'Тесто', canRemove: false },
+        { name: 'Томатный соус', canRemove: true },
+        { name: 'Моцарелла', canRemove: true },
+        { name: 'Ветчина', canRemove: true },
+        { name: 'Пепперони', canRemove: true },
+        { name: 'Бекон', canRemove: true },
+      ],
+    },
+    {
+      name: 'Цыплёнок барбекю',
+      description: 'Курица, бекон, моцарелла и соус барбекю.',
+      price: 650,
+      grams: 490,
+      nutrition: [53, 43, 140, 1200],
+      image: '/images/categories/Pizza.png',
+      ingredients: [
+        { name: 'Тесто', canRemove: false },
+        { name: 'Моцарелла', canRemove: true },
+        { name: 'Курица', canRemove: true },
+        { name: 'Бекон', canRemove: true },
+        { name: 'Соус барбекю', canRemove: true },
+      ],
+    },
+  ]);
+  await fillMenuCategory('burger-king', 'burgers', 6, [
+    {
+      name: 'Двойной Воппер',
+      description: 'Две говяжьи котлеты на огне, овощи и соус.',
+      price: 499,
+      grams: 360,
+      nutrition: [34, 38, 48, 670],
+      image: '/images/categories/Burgers.png',
+      ingredients: [
+        { name: 'Булочка с кунжутом', canRemove: false },
+        { name: 'Две говяжьи котлеты', canRemove: false },
+        { name: 'Помидор', canRemove: true },
+        { name: 'Салат', canRemove: true },
+        { name: 'Лук', canRemove: true },
+        { name: 'Огурцы', canRemove: true },
+        { name: 'Соус', canRemove: true },
+      ],
+    },
+    {
+      name: 'Острый Воппер',
+      description: 'Говяжья котлета на огне, овощи и острый соус.',
+      price: 345,
+      grams: 290,
+      nutrition: [25, 29, 42, 540],
+      image: '/images/categories/Burgers.png',
+      ingredients: [
+        { name: 'Булочка с кунжутом', canRemove: false },
+        { name: 'Говяжья котлета', canRemove: false },
+        { name: 'Помидор', canRemove: true },
+        { name: 'Салат', canRemove: true },
+        { name: 'Халапеньо', canRemove: true },
+        { name: 'Острый соус', canRemove: true },
+      ],
+    },
+    {
+      name: 'Чикен Воппер',
+      description: 'Куриная котлета, салат, томат и соус.',
+      price: 299,
+      grams: 270,
+      nutrition: [22, 24, 39, 470],
+      image: '/images/categories/Burgers.png',
+      ingredients: [
+        { name: 'Булочка', canRemove: false },
+        { name: 'Куриная котлета', canRemove: false },
+        { name: 'Помидор', canRemove: true },
+        { name: 'Салат', canRemove: true },
+        { name: 'Соус', canRemove: true },
+      ],
+    },
+    {
+      name: 'Чикенбургер',
+      description: 'Куриная котлета в панировке и соус.',
+      price: 95,
+      grams: 150,
+      nutrition: [12, 14, 27, 285],
+      image: '/images/categories/Burgers.png',
+      ingredients: [
+        { name: 'Булочка', canRemove: false },
+        { name: 'Куриная котлета', canRemove: false },
+        { name: 'Салат', canRemove: true },
+        { name: 'Соус', canRemove: true },
+      ],
+    },
+  ]);
+  await fillMenuCategory('rostics', 'burgers', 6, [
+    {
+      name: 'Маэстро Чиз Бургер',
+      description: 'Куриная котлета, сыр, свежие овощи и соус.',
+      price: 329,
+      grams: 230,
+      nutrition: [21, 23, 34, 420],
+      image: '/images/categories/Burgers.png',
+      ingredients: [
+        { name: 'Булочка', canRemove: false },
+        { name: 'Куриная котлета', canRemove: false },
+        { name: 'Сыр', canRemove: true },
+        { name: 'Салат', canRemove: true },
+        { name: 'Огурцы', canRemove: true },
+        { name: 'Соус', canRemove: true },
+      ],
+    },
+    {
+      name: 'Ростмастер Чиз',
+      description: 'Курица в панировке, сыр, овощи и соус в пшеничной лепёшке.',
+      price: 199,
+      grams: 180,
+      nutrition: [15, 17, 29, 330],
+      image: '/images/categories/Burgers.png',
+      ingredients: [
+        { name: 'Пшеничная лепёшка', canRemove: false },
+        { name: 'Куриная котлета', canRemove: false },
+        { name: 'Сыр', canRemove: true },
+        { name: 'Овощи', canRemove: true },
+        { name: 'Соус', canRemove: true },
+      ],
+    },
+    {
+      name: 'Маэстро Веджи Бургер',
+      description: 'Бургер с растительной котлетой, свежими овощами и соусом.',
+      price: 249,
+      grams: 210,
+      nutrition: [18, 20, 32, 390],
+      image: '/images/categories/Burgers.png',
+      ingredients: [
+        { name: 'Булочка', canRemove: false },
+        { name: 'Растительная котлета', canRemove: false },
+        { name: 'Салат', canRemove: true },
+        { name: 'Помидор', canRemove: true },
+        { name: 'Соус', canRemove: true },
+      ],
+    },
+    {
+      name: 'Биг Маэстро',
+      description:
+        'Большой бургер с куриной котлетой, сыром, овощами и соусом.',
+      price: 279,
+      grams: 220,
+      nutrition: [20, 22, 33, 410],
+      image: '/images/categories/Burgers.png',
+      ingredients: [
+        { name: 'Булочка', canRemove: false },
+        { name: 'Куриная котлета', canRemove: false },
+        { name: 'Сыр', canRemove: true },
+        { name: 'Огурец', canRemove: true },
+        { name: 'Соус', canRemove: true },
+      ],
+    },
+  ]);
+  await fillMenuCategory('hinkali-point', 'hinkali', 6, [
+    {
+      name: 'Хинкали с бараниной',
+      description: 'Хинкали с рубленой бараниной и зеленью.',
+      price: 390,
+      grams: 300,
+      nutrition: [18, 16, 45, 400],
+      image: '/images/categories/HotEat.png',
+    },
+    {
+      name: 'Хинкали с сыром',
+      description: 'Хинкали с сырной начинкой.',
+      price: 350,
+      grams: 280,
+      nutrition: [16, 18, 42, 390],
+      image: '/images/categories/HotEat.png',
+    },
+    {
+      name: 'Хинкали с грибами',
+      description: 'Хинкали с грибной начинкой.',
+      price: 330,
+      grams: 280,
+      nutrition: [10, 12, 45, 330],
+      image: '/images/categories/HotEat.png',
+    },
+    {
+      name: 'Хинкали с курицей',
+      description: 'Хинкали с куриным фаршем и зеленью.',
+      price: 340,
+      grams: 290,
+      nutrition: [17, 12, 44, 350],
+      image: '/images/categories/HotEat.png',
+    },
+    {
+      name: 'Хинкали с телятиной',
+      description: 'Хинкали с телятиной и зеленью.',
+      price: 410,
+      grams: 300,
+      nutrition: [19, 15, 45, 390],
+      image: '/images/categories/HotEat.png',
+    },
+  ]);
+  await Promise.all([
+    seedNutritionEstimate('vkusno-i-tochka', 'burgers', 220, [24, 25, 38, 470]),
+    seedNutritionEstimate('vkusno-i-tochka', 'desserts', 100, [5, 14, 38, 300]),
+    seedNutritionEstimate(
+      'vkusno-i-tochka',
+      'snacks-salads',
+      140,
+      [10, 12, 26, 260],
+    ),
+    seedNutritionEstimate('tanuki', 'rolls', 225, [16, 12, 48, 365]),
+    seedNutritionEstimate('tanuki', 'hot-tanuki', 300, [18, 13, 35, 330]),
+    seedNutritionEstimate('sushi-wok', 'rolls', 220, [15, 11, 47, 350]),
+    seedNutritionEstimate('dodo-pizza', 'pizza', 450, [48, 42, 137, 1140]),
+    seedNutritionEstimate('burger-king', 'burgers', 250, [23, 26, 38, 490]),
+    seedNutritionEstimate('rostics', 'burgers', 230, [20, 21, 34, 400]),
+    seedNutritionEstimate('hinkali-point', 'hinkali', 300, [18, 14, 44, 370]),
+  ]);
 
   await prisma.menuItem.updateMany({
     where: {
       category: {
-        categoryId: { in: [dessertsCategory.id, syrnikiCategoryGlobal.id, maffinsCategory.id] },
+        categoryId: {
+          in: [
+            dessertsCategory.id,
+            syrnikiCategoryGlobal.id,
+            maffinsCategory.id,
+          ],
+        },
       },
     },
     data: { tasteProfile: 'SWEET' },

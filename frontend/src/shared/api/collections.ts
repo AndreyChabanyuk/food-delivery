@@ -14,6 +14,7 @@ export type CollectionOffer = {
     name: string;
     variantName: string;
     image: string | null;
+    catalogVersion: number;
     quantity: number;
     unitPrice: number;
     lineTotal: number;
@@ -55,6 +56,7 @@ export type OrderCollection = {
     name: string;
     variantName: string;
     image: string | null;
+    catalogVersion: number;
     quantity: number;
     unitPrice: number;
     lineTotal: number;

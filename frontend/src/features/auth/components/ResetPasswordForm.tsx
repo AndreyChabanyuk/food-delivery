@@ -5,7 +5,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import Button from "@/shared/ui/Button";
-import Input from "@/shared/ui/Input";
+import PasswordInput from "@/shared/ui/PasswordInput";
 import { useResetPassword } from "@/features/auth/api/useResetPassword";
 import { resetPasswordSchema } from "./schema";
 import type { ResetPasswordFormData } from "./types";
@@ -78,7 +78,7 @@ export default function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         <form className="mt-6 flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
           <label className="flex flex-col gap-2 text-sm font-medium text-secondBackground">
             Введите новый пароль
-            <Input {...register("password")} type="password" autoComplete="new-password" placeholder="Новый пароль" className="h-12 rounded-xl border border-gray-300 px-4 text-base font-normal outline-none transition focus:border-secondary focus:ring-2 focus:ring-secondary/20" error={errors.password?.message} />
+            <PasswordInput {...register("password")} autoComplete="new-password" placeholder="Новый пароль" className="h-12 w-full rounded-xl border border-gray-300 px-4 text-base font-normal outline-none transition focus:border-secondary focus:ring-2 focus:ring-secondary/20" error={errors.password?.message} />
             {password.length > 0 && (
               <div aria-live="polite" className="mt-1">
                 <div
@@ -98,7 +98,7 @@ export default function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           </label>
           <label className="flex flex-col gap-2 text-sm font-medium text-secondBackground">
             Повторите новый пароль
-            <Input {...register("confirmPassword")} type="password" autoComplete="new-password" placeholder="Повторите пароль" className="h-12 rounded-xl border border-gray-300 px-4 text-base font-normal outline-none transition focus:border-secondary focus:ring-2 focus:ring-secondary/20" error={errors.confirmPassword?.message} />
+            <PasswordInput {...register("confirmPassword")} autoComplete="new-password" placeholder="Повторите пароль" className="h-12 w-full rounded-xl border border-gray-300 px-4 text-base font-normal outline-none transition focus:border-secondary focus:ring-2 focus:ring-secondary/20" error={errors.confirmPassword?.message} />
           </label>
           <p className="text-xs leading-5 text-gray-500">Пароль: минимум 6 символов, заглавная буква, цифра и специальный символ.</p>
           {resetError && <p role="alert" className="text-sm text-red-600">{resetError}</p>}

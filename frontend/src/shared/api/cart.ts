@@ -2,6 +2,8 @@ export type CartLineInput = {
   variantId: string
   quantity: number
   modifiers: string[]
+  removedIngredients: string[]
+  catalogVersion: number
 }
 
 export type CartLine = CartLineInput & {

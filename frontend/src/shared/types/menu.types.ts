@@ -11,6 +11,8 @@ export type MenuItemSummary = {
   name: string;
   description: string | null;
   image: string | null;
+  catalogVersion?: number;
+  ingredients?: MenuItemIngredient[];
   variants: MenuItemVariantSummary[];
 };
 
@@ -25,9 +27,26 @@ export type MenuItemVariantDetails = MenuItemVariantSummary & {
   caloriesPerServing: number | null;
   servingGrams: number | null;
   nutritionSourceUrl: string | null;
+  nutritionIsEstimate: boolean;
+};
+
+export type MenuItemIngredient = {
+  id: string;
+  name: string;
+  position: number;
+  isRequired: boolean;
+  canRemove: boolean;
+  gramsPerReferenceServing: number;
+  proteinPerReferenceServing: number;
+  fatPerReferenceServing: number;
+  carbsPerReferenceServing: number;
+  caloriesPerReferenceServing: number;
+  nutritionIsEstimate: boolean;
 };
 
 export type MenuItemDetails = Omit<MenuItemSummary, "variants"> & {
+  catalogVersion: number;
+  ingredients: MenuItemIngredient[];
   category: {
     name: string;
     image: string | null;

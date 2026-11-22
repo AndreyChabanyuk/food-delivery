@@ -8,7 +8,10 @@ export class RestaurantsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async searchCatalog(query: string) {
-    const normalizedQuery = query.trim().toLocaleLowerCase('ru-RU').replace(/ё/g, 'е');
+    const normalizedQuery = query
+      .trim()
+      .toLocaleLowerCase('ru-RU')
+      .replace(/ё/g, 'е');
     const tasteProfile = this.getTasteProfile(normalizedQuery);
     const restaurantAvailability = {
       notIn: [RestaurantStatus.CLOSED, RestaurantStatus.OFFLINE],
@@ -137,6 +140,7 @@ export class RestaurantsService {
       include: {
         category: { include: { menu: { include: { restaurant: true } } } },
         variants: { orderBy: { price: 'asc' } },
+        ingredients: { orderBy: { position: 'asc' } },
       },
     });
     if (!item) throw new NotFoundException('Блюдо не найдено');

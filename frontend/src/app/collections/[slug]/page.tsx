@@ -35,6 +35,8 @@ export default function CollectionDetailsPage() {
       variantId: item.variantId,
       quantity: item.quantity,
       modifiers: [],
+      removedIngredients: [],
+      catalogVersion: item.catalogVersion,
       price: item.unitPrice,
       name: item.name,
       variantName: item.variantName,

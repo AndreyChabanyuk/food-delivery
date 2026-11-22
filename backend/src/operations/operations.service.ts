@@ -11,6 +11,7 @@ import {
   DeliveryStatus,
   KitchenIssueResolution,
   KitchenIssueStatus,
+  OrderNotificationType,
   OrderStatus,
   RestaurantStaffRole,
   RestaurantStatus,
@@ -36,6 +37,29 @@ const activeDeliveryStatuses: DeliveryStatus[] = [
   DeliveryStatus.ACCEPTED,
   DeliveryStatus.PICKED_UP,
 ];
+
+async function createOrderNotification(
+  tx: Prisma.TransactionClient,
+  input: {
+    userId: string | null | undefined;
+    orderGroupId: string | null | undefined;
+    orderId: string;
+    deliveryId?: string;
+    type: OrderNotificationType;
+  },
+) {
+  if (!input.userId || !input.orderGroupId) return;
+  await tx.orderNotification.create({
+    data: {
+      userId: input.userId,
+      orderGroupId: input.orderGroupId,
+      orderId: input.orderId,
+      deliveryId: input.deliveryId,
+      type: input.type,
+      eventKey: `${input.deliveryId ?? input.orderId}:${input.type}`,
+    },
+  });
+}
 
 function distanceInMeters(
   latitudeA: number,
@@ -293,6 +317,19 @@ export class OperationsService {
         .sort((a, b) => a.distance - b.distance)[0];
       if (!closest) continue;
       await this.prisma.$transaction(async (tx) => {
+        // Two dispatch calls must not claim the same courier concurrently.
+        const lockedCourier = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT "id" FROM "Courier" WHERE "id" = ${closest.id} FOR UPDATE
+        `;
+        if (!lockedCourier.length) return;
+        const activeAssignments = await tx.delivery.count({
+          where: {
+            courierId: closest.id,
+            status: { in: activeDeliveryStatuses },
+          },
+        });
+        if (activeAssignments) return;
+
         const claimed = await tx.delivery.updateMany({
           where: {
             id: delivery.id,
@@ -323,8 +360,21 @@ export class OperationsService {
             id: true,
             name: true,
             status: true,
+            rating: true,
+            ratingCount: true,
             latitude: true,
             longitude: true,
+            reviews: {
+              orderBy: { createdAt: 'desc' },
+              take: 3,
+              select: {
+                id: true,
+                rating: true,
+                text: true,
+                createdAt: true,
+                user: { select: { name: true } },
+              },
+            },
             staff: {
               where: { isActive: true },
               select: {
@@ -341,10 +391,30 @@ export class OperationsService {
           select: {
             id: true,
             isOnline: true,
+            rating: true,
+            ratingCount: true,
+            reviews: {
+              orderBy: { createdAt: 'desc' },
+              take: 3,
+              select: {
+                id: true,
+                rating: true,
+                text: true,
+                createdAt: true,
+                user: { select: { name: true } },
+              },
+            },
             latitude: true,
             longitude: true,
             locationUpdatedAt: true,
-            user: { select: { id: true, name: true, email: true } },
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                courierApplication: { select: { fullName: true, phone: true } },
+              },
+            },
           },
         }),
         this.prisma.order.findMany({
@@ -379,6 +449,10 @@ export class OperationsService {
                 variantName: true,
                 quantity: true,
                 price: true,
+                removedIngredients: {
+                  orderBy: { position: 'asc' },
+                  select: { name: true },
+                },
               },
             },
             delivery: {
@@ -648,7 +722,12 @@ export class OperationsService {
         restaurantId: true,
         status: true,
         orderGroup: {
-          select: { paymentMethod: true, paymentStatus: true },
+          select: {
+            id: true,
+            userId: true,
+            paymentMethod: true,
+            paymentStatus: true,
+          },
         },
       },
     });
@@ -705,6 +784,38 @@ export class OperationsService {
     }
 
     const result = await this.prisma.$transaction(async (tx) => {
+      if (!isAdmin) {
+        const lockedMembership = await tx.$queryRaw<
+          Array<{ role: RestaurantStaffRole; isActive: boolean }>
+        >`
+          SELECT "role", "isActive" FROM "RestaurantStaff"
+          WHERE "userId" = ${userId} AND "restaurantId" = ${order.restaurantId}
+          FOR UPDATE
+        `;
+        const currentMembership = lockedMembership[0];
+        if (!currentMembership?.isActive)
+          throw new ForbiddenException('Нет доступа к заказам этого ресторана');
+        if (
+          !this.canRestaurantTransition(
+            order.status,
+            status,
+            currentMembership.role,
+          )
+        )
+          throw new BadRequestException('Недопустимый переход статуса заказа');
+      }
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Order" WHERE "id" = ${order.id} FOR UPDATE
+      `;
+      const lockedOrder = await tx.order.findUnique({
+        where: { id: order.id },
+        select: { status: true },
+      });
+      if (!lockedOrder || lockedOrder.status !== order.status)
+        throw new ConflictException('Статус уже изменился, обновите список');
+      if (!this.canRestaurantTransition(lockedOrder.status, status, staffRole))
+        throw new BadRequestException('Недопустимый переход статуса заказа');
+
       if (status === OrderStatus.PREPARING || status === OrderStatus.READY) {
         const openIssue = await tx.kitchenIssue.findUnique({
           where: { openOrderId: order.id },
@@ -717,7 +828,7 @@ export class OperationsService {
       }
 
       const changed = await tx.order.updateMany({
-        where: { id: order.id, status: order.status },
+        where: { id: order.id, status: lockedOrder.status },
         data: { status },
       });
       if (!changed.count)
@@ -741,6 +852,23 @@ export class OperationsService {
             resolvedById: isAdmin ? null : userId,
             resolvedAt: new Date(),
           },
+        });
+      }
+      const notificationType: Partial<
+        Record<OrderStatus, OrderNotificationType>
+      > = {
+        [OrderStatus.ACCEPTED]: OrderNotificationType.ORDER_ACCEPTED,
+        [OrderStatus.PREPARING]: OrderNotificationType.ORDER_PREPARING,
+        [OrderStatus.READY]: OrderNotificationType.ORDER_READY,
+        [OrderStatus.CANCELLED]: OrderNotificationType.ORDER_CANCELLED,
+      };
+      const notification = notificationType[status];
+      if (notification) {
+        await createOrderNotification(tx, {
+          userId: order.orderGroup?.userId,
+          orderGroupId: order.orderGroup?.id,
+          orderId: order.id,
+          type: notification,
         });
       }
       return { id: order.id, status };
@@ -787,29 +915,44 @@ export class OperationsService {
         'Назначить курьера можно после готовности заказа',
       );
 
-    const courierHasDelivery = await this.prisma.delivery.count({
-      where: {
-        courierId,
-        status: { in: activeDeliveryStatuses },
-        orderId: { not: orderId },
-      },
-    });
-    if (courierHasDelivery)
-      throw new ConflictException('У курьера уже есть активная доставка');
-
-    const existing = await this.prisma.delivery.findUnique({
-      where: { orderId },
-      select: { status: true },
-    });
-    if (
-      existing &&
-      existing.status !== DeliveryStatus.UNASSIGNED &&
-      existing.status !== DeliveryStatus.ASSIGNED
-    ) {
-      throw new ConflictException('Курьер уже принял доставку');
-    }
-
     return this.prisma.$transaction(async (tx) => {
+      const lockedCourier = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Courier" WHERE "id" = ${courierId} AND "isActive" = true FOR UPDATE
+      `;
+      if (!lockedCourier.length)
+        throw new NotFoundException('Активный курьер не найден');
+
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE
+      `;
+      const currentOrder = await tx.order.findUnique({
+        where: { id: orderId },
+        select: { status: true },
+      });
+      if (currentOrder?.status !== OrderStatus.READY)
+        throw new ConflictException('Заказ уже не готов к выдаче');
+
+      const existing = await tx.delivery.findUnique({
+        where: { orderId },
+        select: { status: true },
+      });
+      if (
+        existing &&
+        existing.status !== DeliveryStatus.UNASSIGNED &&
+        existing.status !== DeliveryStatus.ASSIGNED
+      ) {
+        throw new ConflictException('Курьер уже принял доставку');
+      }
+      const courierHasDelivery = await tx.delivery.count({
+        where: {
+          courierId,
+          status: { in: activeDeliveryStatuses },
+          orderId: { not: orderId },
+        },
+      });
+      if (courierHasDelivery)
+        throw new ConflictException('У курьера уже есть активная доставка');
+
       const delivery = await tx.delivery.upsert({
         where: { orderId },
         create: {
@@ -860,20 +1003,53 @@ export class OperationsService {
     }
 
     try {
-      return await this.prisma.kitchenIssue.create({
-        data: {
-          orderId: order.id,
-          openOrderId: order.id,
-          reportedById: userId,
-          reason: body.reason.trim(),
-        },
-        select: {
-          id: true,
-          orderId: true,
-          reason: true,
-          status: true,
-          createdAt: true,
-        },
+      return await this.prisma.$transaction(async (tx) => {
+        const membership = await tx.$queryRaw<
+          Array<{ id: string; isActive: boolean; role: RestaurantStaffRole }>
+        >`
+          SELECT "id", "isActive", "role" FROM "RestaurantStaff"
+          WHERE "userId" = ${userId} AND "restaurantId" = ${order.restaurantId}
+          FOR UPDATE
+        `;
+        if (
+          !membership[0]?.isActive ||
+          membership[0].role !== RestaurantStaffRole.KITCHEN
+        )
+          throw new ForbiddenException(
+            'Сообщить о проблеме может только кухня',
+          );
+
+        await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT "id" FROM "Order" WHERE "id" = ${order.id} FOR UPDATE
+        `;
+        const currentOrder = await tx.order.findUnique({
+          where: { id: order.id },
+          select: { status: true },
+        });
+        if (
+          currentOrder?.status !== OrderStatus.ACCEPTED &&
+          currentOrder?.status !== OrderStatus.PREPARING
+        ) {
+          throw new BadRequestException(
+            'Сообщить о проблеме можно только по принятому заказу',
+          );
+        }
+
+        return tx.kitchenIssue.create({
+          data: {
+            orderId: order.id,
+            openOrderId: order.id,
+            reportedById: userId,
+            reason: body.reason.trim(),
+          },
+          select: {
+            id: true,
+            orderId: true,
+            reason: true,
+            status: true,
+            createdAt: true,
+          },
+        });
       });
     } catch (error) {
       if (
@@ -900,7 +1076,12 @@ export class OperationsService {
         restaurantId: true,
         status: true,
         orderGroup: {
-          select: { paymentMethod: true, paymentStatus: true },
+          select: {
+            id: true,
+            userId: true,
+            paymentMethod: true,
+            paymentStatus: true,
+          },
         },
       },
     });
@@ -934,15 +1115,51 @@ export class OperationsService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      const managerMembership = await tx.$queryRaw<
+        Array<{ id: string; isActive: boolean; role: RestaurantStaffRole }>
+      >`
+        SELECT "id", "isActive", "role" FROM "RestaurantStaff"
+        WHERE "userId" = ${userId} AND "restaurantId" = ${order.restaurantId}
+        FOR UPDATE
+      `;
+      if (
+        !managerMembership[0]?.isActive ||
+        managerMembership[0].role !== RestaurantStaffRole.MANAGER
+      )
+        throw new ForbiddenException('Нет доступа менеджера к этому ресторану');
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Order" WHERE "id" = ${order.id} FOR UPDATE
+      `;
+      const lockedOrder = await tx.order.findUnique({
+        where: { id: order.id },
+        select: { status: true },
+      });
+      if (!lockedOrder || lockedOrder.status !== order.status)
+        throw new ConflictException('Статус заказа изменился, обновите список');
+      if (
+        lockedOrder.status !== OrderStatus.ACCEPTED &&
+        lockedOrder.status !== OrderStatus.PREPARING
+      ) {
+        throw new ConflictException(
+          'Проблема кухни относится уже не к активному заказу',
+        );
+      }
+
       if (body.decision === 'CANCEL') {
         const changedOrder = await tx.order.updateMany({
-          where: { id: order.id, status: order.status },
+          where: { id: order.id, status: lockedOrder.status },
           data: { status: OrderStatus.CANCELLED },
         });
         if (!changedOrder.count)
           throw new ConflictException(
             'Статус заказа изменился, обновите список',
           );
+        await createOrderNotification(tx, {
+          userId: order.orderGroup?.userId,
+          orderGroupId: order.orderGroup?.id,
+          orderId: order.id,
+          type: OrderNotificationType.ORDER_CANCELLED,
+        });
       }
 
       const now = new Date();
@@ -1015,6 +1232,10 @@ export class OperationsService {
             variantName: true,
             quantity: true,
             price: true,
+            removedIngredients: {
+              orderBy: { position: 'asc' },
+              select: { name: true },
+            },
           },
         },
         delivery: {
@@ -1125,6 +1346,10 @@ export class OperationsService {
             variantName: true,
             quantity: true,
             price: true,
+            removedIngredients: {
+              orderBy: { position: 'asc' },
+              select: { name: true },
+            },
           },
         },
         kitchenIssues: {
@@ -1198,6 +1423,23 @@ export class OperationsService {
                 image: true,
                 isActive: true,
                 tasteProfile: true,
+                catalogVersion: true,
+                ingredients: {
+                  orderBy: { position: 'asc' },
+                  select: {
+                    id: true,
+                    name: true,
+                    position: true,
+                    isRequired: true,
+                    canRemove: true,
+                    gramsPerReferenceServing: true,
+                    proteinPerReferenceServing: true,
+                    fatPerReferenceServing: true,
+                    carbsPerReferenceServing: true,
+                    caloriesPerReferenceServing: true,
+                    nutritionIsEstimate: true,
+                  },
+                },
                 variants: {
                   orderBy: { price: 'asc' },
                   select: { id: true, name: true, price: true },
@@ -1222,9 +1464,19 @@ export class OperationsService {
         id: itemId,
         category: { menu: { restaurantId } },
       },
-      select: { id: true, variants: { select: { id: true } } },
+      select: {
+        id: true,
+        catalogVersion: true,
+        ingredients: { select: { name: true, isRequired: true } },
+        variants: { select: { id: true } },
+      },
     });
     if (!item) throw new NotFoundException('Блюдо не найдено');
+    if (item.catalogVersion !== body.catalogVersion) {
+      throw new ConflictException(
+        'Меню изменилось. Обновите список и повторите сохранение.',
+      );
+    }
 
     const submittedVariantIds = body.variants.map(({ id }) => id);
     const existingVariantIds = new Set(item.variants.map(({ id }) => id));
@@ -1238,16 +1490,75 @@ export class OperationsService {
       );
     }
 
+    const submittedIngredientNames = body.ingredients.map(({ name }) =>
+      name.trim().toLocaleLowerCase('ru-RU'),
+    );
+    if (
+      new Set(submittedIngredientNames).size !== submittedIngredientNames.length
+    ) {
+      throw new BadRequestException('Ингредиенты не должны повторяться');
+    }
+    const preservedMandatoryIngredients = item.ingredients.filter(
+      ({ isRequired }) => isRequired,
+    );
+    for (const mandatory of preservedMandatoryIngredients) {
+      const submitted = body.ingredients.find(
+        ({ name }) =>
+          name.trim().toLocaleLowerCase('ru-RU') ===
+          mandatory.name.toLocaleLowerCase('ru-RU'),
+      );
+      if (!submitted || !submitted.isRequired || submitted.canRemove) {
+        throw new BadRequestException(
+          'Обязательные ингредиенты нельзя удалить или разрешить убирать',
+        );
+      }
+    }
+    if (
+      body.ingredients.some(
+        ({ isRequired, canRemove }) => isRequired && canRemove,
+      )
+    ) {
+      throw new BadRequestException(
+        'Обязательный ингредиент нельзя разрешить убирать',
+      );
+    }
+
     return this.prisma.$transaction(async (tx) => {
-      await tx.menuItem.update({
-        where: { id: item.id },
+      const updated = await tx.menuItem.updateMany({
+        where: { id: item.id, catalogVersion: body.catalogVersion },
         data: {
           name: body.name.trim(),
           description: body.description?.trim() || null,
           isActive: body.isActive,
           tasteProfile: body.tasteProfile,
+          catalogVersion: { increment: 1 },
         },
       });
+      if (!updated.count) {
+        throw new ConflictException(
+          'Меню изменилось. Обновите список и повторите сохранение.',
+        );
+      }
+      await tx.menuItemIngredient.deleteMany({
+        where: { menuItemId: item.id },
+      });
+      if (body.ingredients.length) {
+        await tx.menuItemIngredient.createMany({
+          data: body.ingredients.map((ingredient, position) => ({
+            menuItemId: item.id,
+            name: ingredient.name.trim(),
+            isRequired: ingredient.isRequired,
+            canRemove: ingredient.canRemove,
+            gramsPerReferenceServing: ingredient.gramsPerReferenceServing,
+            proteinPerReferenceServing: ingredient.proteinPerReferenceServing,
+            fatPerReferenceServing: ingredient.fatPerReferenceServing,
+            carbsPerReferenceServing: ingredient.carbsPerReferenceServing,
+            caloriesPerReferenceServing: ingredient.caloriesPerReferenceServing,
+            nutritionIsEstimate: ingredient.nutritionIsEstimate,
+            position,
+          })),
+        });
+      }
       for (const variant of body.variants) {
         await tx.menuItemVariant.update({
           where: { id: variant.id },
@@ -1263,6 +1574,23 @@ export class OperationsService {
           image: true,
           isActive: true,
           tasteProfile: true,
+          catalogVersion: true,
+          ingredients: {
+            orderBy: { position: 'asc' },
+            select: {
+              id: true,
+              name: true,
+              position: true,
+              isRequired: true,
+              canRemove: true,
+              gramsPerReferenceServing: true,
+              proteinPerReferenceServing: true,
+              fatPerReferenceServing: true,
+              carbsPerReferenceServing: true,
+              caloriesPerReferenceServing: true,
+              nutritionIsEstimate: true,
+            },
+          },
           variants: {
             orderBy: { price: 'asc' },
             select: { id: true, name: true, price: true },
@@ -1312,12 +1640,30 @@ export class OperationsService {
       select: {
         id: true,
         status: true,
+        courier: {
+          select: {
+            latitude: true,
+            longitude: true,
+            locationUpdatedAt: true,
+            user: {
+              select: {
+                courierApplication: { select: { transport: true } },
+              },
+            },
+          },
+        },
         order: {
           select: {
             id: true,
             totalPrice: true,
             status: true,
-            restaurant: { select: { name: true } },
+            restaurant: {
+              select: {
+                name: true,
+                latitude: true,
+                longitude: true,
+              },
+            },
             items: {
               select: {
                 id: true,
@@ -1335,6 +1681,8 @@ export class OperationsService {
                 house: true,
                 apartment: true,
                 entrance: true,
+                latitude: true,
+                longitude: true,
                 comment: true,
               },
             },
@@ -1407,7 +1755,17 @@ export class OperationsService {
     if (!courier) throw new NotFoundException('Доставка не найдена');
     const delivery = await this.prisma.delivery.findFirst({
       where: { id: deliveryId, courierId: courier.id },
-      select: { id: true, status: true, orderId: true },
+      select: {
+        id: true,
+        status: true,
+        orderId: true,
+        order: {
+          select: {
+            orderGroupId: true,
+            orderGroup: { select: { userId: true } },
+          },
+        },
+      },
     });
     if (!delivery) throw new NotFoundException('Доставка не найдена');
 
@@ -1420,6 +1778,12 @@ export class OperationsService {
       throw new BadRequestException('Недопустимый переход статуса доставки');
 
     const result = await this.prisma.$transaction(async (tx) => {
+      const lockedCourier = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Courier" WHERE "id" = ${courier.id} AND "isActive" = true FOR UPDATE
+      `;
+      if (!lockedCourier.length)
+        throw new NotFoundException('Курьерский аккаунт не найден');
+
       const timestamps = {
         ...(next === DeliveryStatus.PICKED_UP
           ? { pickedUpAt: new Date() }
@@ -1469,6 +1833,19 @@ export class OperationsService {
           },
         });
       }
+      const notificationType =
+        next === DeliveryStatus.ACCEPTED
+          ? OrderNotificationType.COURIER_ACCEPTED
+          : next === DeliveryStatus.PICKED_UP
+            ? OrderNotificationType.ORDER_PICKED_UP
+            : OrderNotificationType.ORDER_DELIVERED;
+      await createOrderNotification(tx, {
+        userId: delivery.order.orderGroup?.userId,
+        orderGroupId: delivery.order.orderGroupId,
+        orderId: delivery.orderId,
+        deliveryId: delivery.id,
+        type: notificationType,
+      });
       return { id: delivery.id, status: next };
     });
     if (next === DeliveryStatus.DELIVERED) await this.dispatchReadyDeliveries();

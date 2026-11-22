@@ -144,6 +144,20 @@ button:disabled {
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+.order-map-marker {
+  max-width: 150px;
+  border: 2px solid #fff;
+  border-radius: 9999px;
+  background: var(--marker-color);
+  padding: 5px 9px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 22%);
+  transform: translate(-50%, -50%);
+}
 /* body {
   background: var(--background);
   color: var(--foreground);

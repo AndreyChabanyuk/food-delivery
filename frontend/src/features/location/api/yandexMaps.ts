@@ -24,6 +24,15 @@ type YandexMapEvent = {
   location: { center: YandexCoordinates };
 };
 
+type YandexLineGeometry = {
+  type: 'LineString';
+  coordinates: YandexCoordinates[];
+};
+
+type YandexRouteFeature = {
+  geometry: YandexLineGeometry;
+};
+
 export type YandexMapsApi = {
   ready: Promise<void>;
   YMap: new (
@@ -32,6 +41,19 @@ export type YandexMapsApi = {
   ) => YandexMapInstance;
   YMapDefaultSchemeLayer: new (props?: Record<string, never>) => unknown;
   YMapDefaultFeaturesLayer: new (props?: Record<string, never>) => unknown;
+  YMapMarker: new (props: {
+    coordinates: YandexCoordinates;
+    source?: string;
+  }, element?: HTMLElement) => unknown;
+  YMapFeature: new (props: {
+    geometry: YandexLineGeometry;
+    style: { stroke: Array<{ color: string; width: number }> };
+  }) => { update: (props: { geometry: YandexLineGeometry }) => void };
+  route: (options: {
+    points: YandexCoordinates[];
+    type: 'driving' | 'walking';
+    bounds?: boolean;
+  }) => Promise<Array<{ toRoute: () => YandexRouteFeature }>>;
   YMapListener: new (props: {
     onActionEnd: (event: YandexMapEvent) => void;
   }) => unknown;
@@ -42,7 +64,7 @@ export type YandexMapsApi = {
     center?: YandexCoordinates;
   }) => Promise<YandexSuggestion[]>;
   getDefaultConfig: () => {
-    setApikeys: (keys: { suggest?: string }) => void;
+    setApikeys: (keys: { suggest?: string; router?: string }) => void;
   };
 };
 
@@ -55,11 +77,12 @@ declare global {
 let mapsPromise: Promise<YandexMapsApi> | undefined;
 const mapsLoadTimeoutMessage = '\u042F\u043D\u0434\u0435\u043A\u0441 \u041A\u0430\u0440\u0442\u044B \u043D\u0435 \u043E\u0442\u0432\u0435\u0442\u0438\u043B\u0438 \u0437\u0430 20 \u0441\u0435\u043A\u0443\u043D\u0434. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0434\u043E\u0441\u0442\u0443\u043F \u043A JavaScript API \u0438 HTTP Referer localhost \u0434\u043B\u044F \u043A\u043B\u044E\u0447\u0430 MAPS.';
 
-export async function loadYandexMaps(): Promise<YandexMapsApi> {
+export async function loadYandexMaps(options: { requireSuggest?: boolean } = {}): Promise<YandexMapsApi> {
   const mapsKey = process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY;
   const suggestKey = process.env.NEXT_PUBLIC_YANDEX_SUGGEST_API_KEY;
+  const routerKey = process.env.NEXT_PUBLIC_YANDEX_ROUTER_API_KEY;
 
-  if (!mapsKey || !suggestKey) {
+  if (!mapsKey || (options.requireSuggest !== false && !suggestKey)) {
     throw new Error(
       'Для выбора адреса настройте ключи Яндекс Карт в frontend/.env.local. См. frontend/.env.example.',
     );
@@ -76,9 +99,12 @@ export async function loadYandexMaps(): Promise<YandexMapsApi> {
 
         try {
           await maps.ready;
-          maps.getDefaultConfig().setApikeys({
-            suggest: suggestKey,
-          });
+          if (suggestKey || routerKey) {
+            maps.getDefaultConfig().setApikeys({
+              ...(suggestKey ? { suggest: suggestKey } : {}),
+              ...(routerKey ? { router: routerKey } : {}),
+            });
+          }
           resolve(maps);
         } catch {
           reject(new Error('Не удалось инициализировать Яндекс Карты'));

@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   Max,
+  MaxLength,
   Min,
   MinLength,
   ValidateNested,
@@ -26,6 +27,18 @@ export class CartLineDto {
   @ArrayMaxSize(30)
   @IsString({ each: true })
   modifiers?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(80, { each: true })
+  removedIngredients?: string[];
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  catalogVersion?: number;
 }
 
 export class CartDto {

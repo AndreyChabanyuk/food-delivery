@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import Button from "@/shared/ui/Button";
 import Input from "@/shared/ui/Input";
+import PasswordInput from "@/shared/ui/PasswordInput";
 import { loginSchema } from "./schema";
 import type { LoginFormData } from "./types";
 import { useLogin } from "@/features/auth/api/useLogin";
@@ -59,7 +60,7 @@ export default function LoginForm() {
 
         <label className="flex flex-col gap-2 text-sm font-medium text-secondBackground">
           Пароль
-          <Input {...register("password")} type="password" autoComplete="current-password" placeholder="Введите пароль" className="h-12 rounded-xl border border-gray-300 px-4 text-base font-normal outline-none transition focus:border-secondary focus:ring-2 focus:ring-secondary/20" error={errors.password?.message} />
+          <PasswordInput {...register("password")} autoComplete="current-password" placeholder="Введите пароль" className="h-12 w-full rounded-xl border border-gray-300 px-4 text-base font-normal outline-none transition focus:border-secondary focus:ring-2 focus:ring-secondary/20" error={errors.password?.message} />
         </label>
 
         <div className="-mt-2 text-right">

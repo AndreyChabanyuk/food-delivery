@@ -15,6 +15,8 @@ type CanonicalCartItem = {
   variantId: string;
   quantity: number;
   modifiers: string[];
+  removedIngredients: string[];
+  catalogVersion: number;
   price: number;
   name: string;
   variantName: string;
@@ -29,6 +31,12 @@ function normalizeModifiers(modifiers?: string[] | null) {
 
 function getItemKey(variantId: string, modifiers: string[]) {
   return JSON.stringify([variantId, modifiers]);
+}
+
+function normalizeRemovedIngredients(names?: string[] | null) {
+  return [
+    ...new Set((names ?? []).map((name) => name.trim()).filter(Boolean)),
+  ].sort();
 }
 
 @Injectable()
@@ -72,6 +80,8 @@ export class CartService {
             itemKey: item.itemKey,
             quantity: item.quantity,
             modifiers: item.modifiers,
+            removedIngredients: item.removedIngredients,
+            catalogVersion: item.catalogVersion,
           },
           update: { quantity: { increment: item.quantity } },
         });
@@ -100,6 +110,8 @@ export class CartService {
             itemKey: item.itemKey,
             quantity: item.quantity,
             modifiers: item.modifiers,
+            removedIngredients: item.removedIngredients,
+            catalogVersion: item.catalogVersion,
           })),
         });
       }
@@ -115,11 +127,21 @@ export class CartService {
         itemKey: string;
         quantity: number;
         modifiers: string[];
+        removedIngredients: string[];
+        catalogVersion: number;
       }
     >();
     for (const item of items) {
       const modifiers = normalizeModifiers(item.modifiers);
-      const itemKey = getItemKey(item.variantId, modifiers);
+      const removedIngredients = normalizeRemovedIngredients(
+        item.removedIngredients,
+      );
+      const catalogVersion = item.catalogVersion ?? 1;
+      const itemKey = JSON.stringify([
+        getItemKey(item.variantId, modifiers),
+        removedIngredients,
+        catalogVersion,
+      ]);
       const existing = normalized.get(itemKey);
       const quantity = (existing?.quantity ?? 0) + item.quantity;
       if (quantity > 50)
@@ -131,6 +153,8 @@ export class CartService {
         itemKey,
         quantity,
         modifiers,
+        removedIngredients,
+        catalogVersion,
       });
     }
     return [...normalized.values()];
@@ -155,6 +179,8 @@ export class CartService {
       variantId: item.variantId,
       quantity: item.quantity,
       modifiers: item.modifiers,
+      removedIngredients: item.removedIngredients,
+      catalogVersion: item.catalogVersion,
       price: item.variant.price,
       name: item.variant.menuItem.name,
       variantName: item.variant.name,

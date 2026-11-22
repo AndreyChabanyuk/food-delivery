@@ -200,6 +200,7 @@ export function Cart() {
 												</div>
 											</div>
 											{item.modifiers.length > 0 && <p className="text-[11px] text-gray-500">Добавки: {item.modifiers.join(', ')}</p>}
+										{item.removedIngredients?.length > 0 && <p className="text-[11px] text-gray-500">Без: {item.removedIngredients.join(', ')}</p>}
 										</li>
 									))}
 								</ul>

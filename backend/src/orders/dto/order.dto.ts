@@ -1,7 +1,9 @@
 import {
+  ArrayMaxSize,
   IsArray,
   IsIn,
   IsInt,
+  MaxLength,
   IsOptional,
   IsString,
   IsNumber,
@@ -25,6 +27,16 @@ export class OrderLineDto {
   @Min(1)
   @Max(50)
   quantity!: number;
+
+  @IsInt()
+  @Min(1)
+  catalogVersion!: number;
+
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(80, { each: true })
+  removedIngredients!: string[];
 }
 
 export class OrderItemsDto {
@@ -32,6 +44,18 @@ export class OrderItemsDto {
   @ValidateNested({ each: true })
   @Type(() => OrderLineDto)
   items!: OrderLineDto[];
+}
+
+export class SubmitOrderReviewDto {
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  rating!: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  text?: string;
 }
 
 @ValidatorConstraint({ name: 'isRussianPhone', async: false })

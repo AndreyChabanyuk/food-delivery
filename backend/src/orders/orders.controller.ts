@@ -4,13 +4,16 @@ import {
   Get,
   Headers,
   Param,
+  Patch,
   Post,
   UnauthorizedException,
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service';
+import { requireSessionUser } from '../operations/session-auth';
 import {
   CreateOrderDto,
   OrderItemsDto,
+  SubmitOrderReviewDto,
   YooKassaNotificationDto,
 } from './dto/order.dto';
 import { OrdersService } from './orders.service';
@@ -65,9 +68,69 @@ export class OrdersController {
     }
   }
 
+  @Get('notifications')
+  async notifications(@Headers('cookie') cookie?: string) {
+    const user = await requireSessionUser(this.auth, cookie);
+    return this.orders.listNotifications(user.id);
+  }
+
+  @Patch('notifications/read-all')
+  async markAllNotificationsRead(@Headers('cookie') cookie?: string) {
+    const user = await requireSessionUser(this.auth, cookie);
+    return this.orders.markAllNotificationsRead(user.id);
+  }
+
+  @Patch('notifications/:id/read')
+  async markNotificationRead(
+    @Param('id') id: string,
+    @Headers('cookie') cookie?: string,
+  ) {
+    const user = await requireSessionUser(this.auth, cookie);
+    return this.orders.markNotificationRead(user.id, id);
+  }
+
+  @Post(':id/repeat')
+  async repeatOrder(
+    @Param('id') id: string,
+    @Headers('cookie') cookie?: string,
+  ) {
+    const user = await requireSessionUser(this.auth, cookie);
+    return this.orders.repeatOrder(user.id, id);
+  }
+
+  @Post(':id/reviews/restaurant')
+  async reviewRestaurant(
+    @Param('id') id: string,
+    @Body() body: SubmitOrderReviewDto,
+    @Headers('cookie') cookie?: string,
+  ) {
+    const user = await requireSessionUser(this.auth, cookie);
+    return this.orders.submitRestaurantReview(user.id, id, body);
+  }
+
+  @Post(':id/reviews/courier')
+  async reviewCourier(
+    @Param('id') id: string,
+    @Body() body: SubmitOrderReviewDto,
+    @Headers('cookie') cookie?: string,
+  ) {
+    const user = await requireSessionUser(this.auth, cookie);
+    return this.orders.submitCourierReview(user.id, id, body);
+  }
+
   @Get(':id/payment-status')
-  paymentStatus(@Param('id') id: string) {
-    return this.orders.getPaymentStatus(id);
+  async paymentStatus(
+    @Param('id') id: string,
+    @Headers('cookie') cookie?: string,
+    @Headers('x-payment-status-token') accessToken?: string,
+  ) {
+    let userId: string | undefined;
+    try {
+      userId = (await requireSessionUser(this.auth, cookie)).id;
+    } catch {
+      // Guest checkout uses a one-order bearer token instead of an account session.
+    }
+    return this.orders.getPaymentStatus(id, userId, accessToken);
   }
 
   @Post('payments/yookassa/webhook')

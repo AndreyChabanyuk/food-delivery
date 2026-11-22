@@ -217,7 +217,7 @@ function RestaurantOrderCard({ order, role, busy, onStatus, onResolveIssue }: { 
       </div>
     </section>}
     <div className="mt-4 grid gap-4 border-t pt-4 md:grid-cols-2">
-      <div><h4 className="font-medium">Состав заказа</h4><ul className="mt-2 space-y-1 text-sm text-gray-700">{order.items.map((item) => <li key={item.id}>{item.itemName} · {item.variantName} × {item.quantity} — {money(item.price * item.quantity)}</li>)}</ul></div>
+      <div><h4 className="font-medium">Состав заказа</h4><ul className="mt-2 space-y-1 text-sm text-gray-700">{order.items.map((item) => <li key={item.id}>{item.itemName} · {item.variantName} × {item.quantity} — {money(item.price * item.quantity)}{item.removedIngredients.length > 0 && <span className="block text-orange-800">Без: {item.removedIngredients.map(({ name }) => name).join(', ')}</span>}</li>)}</ul></div>
       <div className="space-y-1 text-sm text-gray-700">
         <p><span className="text-gray-500">Клиент:</span> {order.orderGroup?.customerName || 'Не указано'}{order.orderGroup?.phone ? ` · ${order.orderGroup.phone}` : ''}</p>
         {address && <p><span className="text-gray-500">Адрес:</span> {address}</p>}

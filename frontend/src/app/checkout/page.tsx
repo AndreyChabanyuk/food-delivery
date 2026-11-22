@@ -44,7 +44,7 @@ export default function CheckoutPage() {
   const [quoteError, setQuoteError] = useState('')
   const [paymentReturn, setPaymentReturn] = useState<{ orderId: string; status: OrderPaymentStatus['paymentStatus'] | 'CHECKING' } | null>(null)
 
-  const draftItems = useMemo(() => items.map(({ variantId, quantity }) => ({ variantId, quantity })), [items])
+  const draftItems = useMemo(() => items.map(({ variantId, quantity, catalogVersion, removedIngredients }) => ({ variantId, quantity, catalogVersion: catalogVersion ?? 1, removedIngredients: removedIngredients ?? [] })), [items])
 
   useEffect(() => {
     if (user) {
@@ -138,6 +138,9 @@ export default function CheckoutPage() {
         idempotencyKey: crypto.randomUUID(),
       })
       if (form.paymentMethod === 'ONLINE' && order.paymentConfirmationUrl) {
+        if (order.paymentStatusToken) {
+          window.sessionStorage.setItem(`payment-status:${order.id}`, order.paymentStatusToken)
+        }
         window.location.assign(order.paymentConfirmationUrl)
         return
       }
@@ -236,7 +239,7 @@ export default function CheckoutPage() {
         <div className="my-4 max-h-72 space-y-4 overflow-auto border-y border-gray-100 py-4">
           {quote?.restaurants.map((restaurant) => <div key={restaurant.restaurantId}>
             <div className="mb-2 flex justify-between gap-2 text-sm font-semibold"><span>{restaurant.restaurantName}</span><span>{formatRubles(restaurant.subtotal)}</span></div>
-            {restaurant.items.map((item) => <p key={item.variantId} className="flex justify-between gap-3 py-1 text-sm text-gray-600"><span className="min-w-0 truncate">{item.name} · {item.variantName} × {item.quantity}</span><span className="shrink-0">{formatRubles(item.price * item.quantity)}</span></p>)}
+            {restaurant.items.map((item) => <p key={`${item.variantId}-${item.removedIngredients.join('|')}`} className="flex justify-between gap-3 py-1 text-sm text-gray-600"><span className="min-w-0 truncate">{item.name} · {item.variantName} × {item.quantity}{item.removedIngredients.length > 0 && <span className="block text-orange-800">Без: {item.removedIngredients.join(', ')}</span>}</span><span className="shrink-0">{formatRubles(item.price * item.quantity)}</span></p>)}
           </div>)}
           {!quote && <p className="text-sm text-gray-500">{quoteError || 'Рассчитываем актуальные цены…'}</p>}
         </div>

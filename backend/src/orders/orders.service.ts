@@ -1,12 +1,18 @@
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import {
   BadGatewayException,
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { DeliveryStatus, OrderStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateOrderDto, OrderLineDto } from './dto/order.dto';
+import {
+  CreateOrderDto,
+  OrderLineDto,
+  SubmitOrderReviewDto,
+} from './dto/order.dto';
 
 const orderInclude = {
   menuItem: {
@@ -22,6 +28,8 @@ type PricedLine = {
   price: number;
   name: string;
   variantName: string;
+  removedIngredients: string[];
+  catalogVersion: number;
   restaurantId: string;
   restaurantName: string;
   deliveryMinMinutes: number;
@@ -38,8 +46,8 @@ export class OrdersService {
     return shopId && secretKey ? { shopId, secretKey } : null;
   }
 
-  async quote(items: OrderLineDto[]) {
-    const lines = await this.priceItems(items);
+  async quote(items: OrderLineDto[], tx?: Prisma.TransactionClient) {
+    const lines = await this.priceItems(items, tx ?? this.prisma);
     const grouped = this.groupLines(lines);
     const itemsTotal = lines.reduce(
       (sum, line) => sum + line.price * line.quantity,
@@ -83,20 +91,62 @@ export class OrdersService {
 
   async create(body: CreateOrderDto, userId?: string) {
     if ((body.latitude === undefined) !== (body.longitude === undefined)) {
-      throw new BadRequestException('Координаты адреса должны быть переданы вместе');
+      throw new BadRequestException(
+        'Координаты адреса должны быть переданы вместе',
+      );
     }
     if (body.paymentMethod === 'ONLINE' && !this.yooKassaCredentials) {
       throw new BadRequestException('Онлайн-оплата пока не настроена');
     }
-    const quote = await this.quote(body.items);
     const key = body.idempotencyKey;
     const existing = await this.prisma.orderGroup.findUnique({
       where: { idempotencyKey: key },
     });
-    if (existing) return this.get(existing.id);
+    if (existing) {
+      if (!userId && existing.paymentMethod === 'ONLINE') {
+        const paymentStatusToken = randomBytes(32).toString('hex');
+        await this.prisma.orderGroup.update({
+          where: { id: existing.id },
+          data: {
+            paymentStatusTokenHash: createHash('sha256')
+              .update(paymentStatusToken)
+              .digest('hex'),
+          },
+        });
+        const order = await this.get(existing.id);
+        return {
+          id: order.id,
+          paymentStatus: order.paymentStatus,
+          paymentConfirmationUrl: order.paymentConfirmationUrl,
+          paymentStatusToken,
+        };
+      }
+      return {
+        id: existing.id,
+        paymentStatus: existing.paymentStatus,
+        paymentConfirmationUrl: existing.paymentConfirmationUrl,
+      };
+    }
 
-    const items = quote.restaurants;
+    const paymentStatusToken =
+      body.paymentMethod === 'ONLINE' && !userId
+        ? randomBytes(32).toString('hex')
+        : undefined;
     const created = await this.prisma.$transaction(async (tx) => {
+      const variantIds = [
+        ...new Set(body.items.map(({ variantId }) => variantId)),
+      ];
+      if (variantIds.length) {
+        await tx.$queryRaw(Prisma.sql`
+          SELECT mi."id"
+          FROM "MenuItem" mi
+          JOIN "MenuItemVariant" v ON v."menuItemId" = mi."id"
+          WHERE v."id" IN (${Prisma.join(variantIds)})
+          FOR SHARE OF mi
+        `);
+      }
+      const quote = await this.quote(body.items, tx);
+      const items = quote.restaurants;
       return tx.orderGroup.create({
         data: {
           customerName: body.customerName.trim(),
@@ -116,6 +166,9 @@ export class OrdersService {
           paymentMethod: body.paymentMethod,
           paymentStatus:
             body.paymentMethod === 'ONLINE' ? 'PENDING' : 'NOT_REQUIRED',
+          paymentStatusTokenHash: paymentStatusToken
+            ? createHash('sha256').update(paymentStatusToken).digest('hex')
+            : null,
           idempotencyKey: key,
           userId: userId ?? null,
           orders: {
@@ -130,6 +183,13 @@ export class OrdersService {
                   price: line.price * line.quantity,
                   itemName: line.name,
                   variantName: line.variantName,
+                  catalogVersion: line.catalogVersion,
+                  removedIngredients: {
+                    create: line.removedIngredients.map((name, position) => ({
+                      name,
+                      position,
+                    })),
+                  },
                 })),
               },
             })),
@@ -142,14 +202,41 @@ export class OrdersService {
         },
       });
     });
-    if (body.paymentMethod !== 'ONLINE') return created;
+    if (body.paymentMethod !== 'ONLINE') {
+      return {
+        id: created.id,
+        paymentStatus: created.paymentStatus,
+        paymentConfirmationUrl: created.paymentConfirmationUrl,
+      };
+    }
 
-    return this.createYooKassaPayment(created.id);
+    const order = await this.createYooKassaPayment(created.id);
+    return {
+      id: order.id,
+      paymentStatus: order.paymentStatus,
+      paymentConfirmationUrl: order.paymentConfirmationUrl,
+      ...(paymentStatusToken ? { paymentStatusToken } : {}),
+    };
   }
 
-  async getPaymentStatus(id: string) {
+  async getPaymentStatus(id: string, userId?: string, accessToken?: string) {
     const group = await this.prisma.orderGroup.findUnique({ where: { id } });
     if (!group) throw new NotFoundException('Заказ не найден');
+
+    const ownsOrder = Boolean(userId && group.userId === userId);
+    const tokenHash = accessToken
+      ? createHash('sha256').update(accessToken).digest('hex')
+      : '';
+    const ownsGuestOrder = Boolean(
+      group.paymentStatusTokenHash &&
+      tokenHash &&
+      timingSafeEqual(
+        Buffer.from(group.paymentStatusTokenHash),
+        Buffer.from(tokenHash),
+      ),
+    );
+    if (!ownsOrder && !ownsGuestOrder)
+      throw new NotFoundException('Заказ не найден');
 
     if (group.paymentMethod === 'ONLINE' && group.paymentProviderId) {
       const payment = await this.fetchYooKassaPayment(group.paymentProviderId);
@@ -338,8 +425,8 @@ export class OrdersService {
     return `Basic ${token}`;
   }
 
-  listForUser(userId: string) {
-    return this.prisma.orderGroup.findMany({
+  async listForUser(userId: string) {
+    const groups = await this.prisma.orderGroup.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
       select: {
@@ -351,6 +438,8 @@ export class OrdersService {
         house: true,
         apartment: true,
         entrance: true,
+        latitude: true,
+        longitude: true,
         itemsTotal: true,
         deliveryFee: true,
         totalPrice: true,
@@ -364,21 +453,381 @@ export class OrdersService {
             id: true,
             totalPrice: true,
             status: true,
-            restaurant: { select: { id: true, name: true } },
+            restaurant: {
+              select: { id: true, name: true, latitude: true, longitude: true },
+            },
+            review: {
+              select: { id: true, rating: true, text: true, createdAt: true },
+            },
+            delivery: {
+              select: {
+                id: true,
+                status: true,
+                pickedUpAt: true,
+                deliveredAt: true,
+                courier: {
+                  select: {
+                    id: true,
+                    rating: true,
+                    ratingCount: true,
+                    latitude: true,
+                    longitude: true,
+                    locationUpdatedAt: true,
+                    user: {
+                      select: {
+                        name: true,
+                        avatarUrl: true,
+                        courierApplication: {
+                          select: {
+                            fullName: true,
+                            phone: true,
+                            transport: true,
+                          },
+                        },
+                      },
+                    },
+                    reviews: {
+                      where: { userId },
+                      select: { id: true, rating: true, text: true },
+                      take: 1,
+                    },
+                  },
+                },
+              },
+            },
             items: {
               orderBy: { id: 'asc' },
               select: {
                 id: true,
+                variantId: true,
                 itemName: true,
                 variantName: true,
                 quantity: true,
                 price: true,
+                removedIngredients: {
+                  orderBy: { position: 'asc' },
+                  select: { name: true },
+                },
               },
             },
           },
         },
       },
     });
+
+    return groups.map((group) => ({
+      ...group,
+      orders: group.orders.map((order) => {
+        const delivery = order.delivery;
+        if (!delivery) return { ...order, delivery: null };
+        const locationIsFresh = Boolean(
+          delivery.courier?.locationUpdatedAt &&
+          Date.now() - delivery.courier.locationUpdatedAt.getTime() < 90_000,
+        );
+        const shareLiveLocation =
+          locationIsFresh &&
+          (delivery.status === DeliveryStatus.ACCEPTED ||
+            delivery.status === DeliveryStatus.PICKED_UP);
+        const showCourier =
+          delivery.status === DeliveryStatus.ACCEPTED ||
+          delivery.status === DeliveryStatus.PICKED_UP ||
+          delivery.status === DeliveryStatus.DELIVERED;
+        return {
+          ...order,
+          delivery: {
+            id: delivery.id,
+            status: delivery.status,
+            pickedUpAt: delivery.pickedUpAt,
+            deliveredAt: delivery.deliveredAt,
+            courier:
+              showCourier && delivery.courier
+                ? {
+                    id: delivery.courier.id,
+                    transport:
+                      delivery.courier.user.courierApplication?.transport ??
+                      'FOOT',
+                    name:
+                      delivery.courier.user.courierApplication?.fullName ??
+                      delivery.courier.user.name,
+                    phone:
+                      delivery.status === DeliveryStatus.DELIVERED
+                        ? null
+                        : (delivery.courier.user.courierApplication?.phone ??
+                          null),
+                    avatarUrl: delivery.courier.user.avatarUrl,
+                    rating: delivery.courier.rating,
+                    ratingCount: delivery.courier.ratingCount,
+                    latitude: shareLiveLocation
+                      ? delivery.courier.latitude
+                      : null,
+                    longitude: shareLiveLocation
+                      ? delivery.courier.longitude
+                      : null,
+                    locationUpdatedAt: delivery.courier.locationUpdatedAt,
+                    review: delivery.courier.reviews[0] ?? null,
+                  }
+                : null,
+          },
+        };
+      }),
+    }));
+  }
+
+  async listNotifications(userId: string) {
+    return this.prisma.orderNotification.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      select: {
+        id: true,
+        orderGroupId: true,
+        orderId: true,
+        deliveryId: true,
+        type: true,
+        createdAt: true,
+        readAt: true,
+        order: {
+          select: { restaurant: { select: { name: true } } },
+        },
+      },
+    });
+  }
+
+  async markNotificationRead(userId: string, notificationId: string) {
+    const result = await this.prisma.orderNotification.updateMany({
+      where: { id: notificationId, userId, readAt: null },
+      data: { readAt: new Date() },
+    });
+    if (result.count) return { success: true };
+    const owned = await this.prisma.orderNotification.findFirst({
+      where: { id: notificationId, userId },
+      select: { id: true },
+    });
+    if (!owned) throw new NotFoundException('Уведомление не найдено');
+    return { success: true };
+  }
+
+  async markAllNotificationsRead(userId: string) {
+    await this.prisma.orderNotification.updateMany({
+      where: { userId, readAt: null },
+      data: { readAt: new Date() },
+    });
+    return { success: true };
+  }
+
+  async repeatOrder(userId: string, orderGroupId: string) {
+    const group = await this.prisma.orderGroup.findFirst({
+      where: { id: orderGroupId, userId },
+      select: {
+        orders: {
+          select: {
+            items: {
+              select: {
+                variantId: true,
+                quantity: true,
+                itemName: true,
+                catalogVersion: true,
+                removedIngredients: {
+                  orderBy: { position: 'asc' },
+                  select: { name: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!group) throw new NotFoundException('Заказ не найден');
+
+    const repeatedItems = new Map<
+      string,
+      {
+        variantId: string;
+        quantity: number;
+        itemName: string;
+        catalogVersion: number;
+        removedIngredients: string[];
+      }
+    >();
+    for (const order of group.orders) {
+      for (const item of order.items) {
+        const removedIngredients = item.removedIngredients.map(
+          ({ name }) => name,
+        );
+        const key = JSON.stringify([
+          item.variantId,
+          item.catalogVersion,
+          removedIngredients,
+        ]);
+        const previous = repeatedItems.get(key);
+        repeatedItems.set(key, {
+          variantId: item.variantId,
+          quantity: (previous?.quantity ?? 0) + item.quantity,
+          itemName: item.itemName,
+          catalogVersion: item.catalogVersion,
+          removedIngredients,
+        });
+      }
+    }
+    const repeated = [...repeatedItems.values()];
+    const variantIds = [...new Set(repeated.map(({ variantId }) => variantId))];
+    const variants = await this.prisma.menuItemVariant.findMany({
+      where: {
+        id: { in: variantIds },
+        menuItem: { isActive: true },
+      },
+      include: {
+        menuItem: {
+          select: {
+            name: true,
+            image: true,
+            category: {
+              select: {
+                menu: { select: { restaurant: { select: { status: true } } } },
+              },
+            },
+          },
+        },
+      },
+    });
+    const available = variants.filter(
+      (variant) => variant.menuItem.category.menu.restaurant.status === 'OPEN',
+    );
+    const availableById = new Map(
+      available.map((variant) => [variant.id, variant]),
+    );
+    return {
+      items: repeated
+        .filter(({ variantId }) => availableById.has(variantId))
+        .map((item) => {
+          const variant = availableById.get(item.variantId)!;
+          return {
+            variantId: variant.id,
+            quantity: item.quantity,
+            modifiers: [],
+            removedIngredients: item.removedIngredients,
+            catalogVersion: item.catalogVersion,
+            price: variant.price,
+            name: variant.menuItem.name,
+            variantName: variant.name,
+            image: variant.menuItem.image,
+          };
+        }),
+      unavailable: repeated
+        .filter(({ variantId }) => !availableById.has(variantId))
+        .map(({ itemName }) => itemName),
+    };
+  }
+
+  async submitRestaurantReview(
+    userId: string,
+    orderId: string,
+    body: SubmitOrderReviewDto,
+  ) {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const order = await tx.order.findFirst({
+          where: { id: orderId, orderGroup: { userId } },
+          select: { id: true, restaurantId: true, status: true },
+        });
+        if (!order) throw new NotFoundException('Заказ не найден');
+        if (order.status !== OrderStatus.COMPLETED)
+          throw new BadRequestException(
+            'Оценить можно только доставленный заказ',
+          );
+        await tx.$queryRaw(Prisma.sql`
+          SELECT "id" FROM "Restaurant" WHERE "id" = ${order.restaurantId} FOR UPDATE
+        `);
+        const review = await tx.review.create({
+          data: {
+            orderId: order.id,
+            restaurantId: order.restaurantId,
+            userId,
+            rating: body.rating,
+            text: body.text?.trim() || null,
+          },
+          select: { id: true, rating: true, text: true, createdAt: true },
+        });
+        const aggregate = await tx.review.aggregate({
+          where: { restaurantId: order.restaurantId },
+          _avg: { rating: true },
+          _count: { _all: true },
+        });
+        await tx.restaurant.update({
+          where: { id: order.restaurantId },
+          data: {
+            rating: aggregate._avg.rating,
+            ratingCount: aggregate._count._all,
+          },
+        });
+        return review;
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException('Для этого заказа отзыв уже оставлен');
+      }
+      throw error;
+    }
+  }
+
+  async submitCourierReview(
+    userId: string,
+    orderId: string,
+    body: SubmitOrderReviewDto,
+  ) {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const delivery = await tx.delivery.findFirst({
+          where: {
+            orderId,
+            status: DeliveryStatus.DELIVERED,
+            order: { orderGroup: { userId } },
+          },
+          select: { id: true, courierId: true },
+        });
+        if (!delivery || !delivery.courierId)
+          throw new BadRequestException(
+            'Оценить курьера можно после завершённой доставки',
+          );
+        await tx.$queryRaw(Prisma.sql`
+          SELECT "id" FROM "Courier" WHERE "id" = ${delivery.courierId} FOR UPDATE
+        `);
+        const review = await tx.courierReview.create({
+          data: {
+            deliveryId: delivery.id,
+            courierId: delivery.courierId,
+            userId,
+            rating: body.rating,
+            text: body.text?.trim() || null,
+          },
+          select: { id: true, rating: true, text: true, createdAt: true },
+        });
+        const aggregate = await tx.courierReview.aggregate({
+          where: { courierId: delivery.courierId },
+          _avg: { rating: true },
+          _count: { _all: true },
+        });
+        await tx.courier.update({
+          where: { id: delivery.courierId },
+          data: {
+            rating: aggregate._avg.rating,
+            ratingCount: aggregate._count._all,
+          },
+        });
+        return review;
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException('Для этой доставки отзыв уже оставлен');
+      }
+      throw error;
+    }
   }
 
   async get(id: string) {
@@ -388,7 +837,13 @@ export class OrdersService {
         orders: {
           include: {
             restaurant: { select: { id: true, name: true } },
-            items: true,
+            items: {
+              include: {
+                removedIngredients: {
+                  orderBy: { position: 'asc' },
+                },
+              },
+            },
           },
         },
       },
@@ -397,12 +852,16 @@ export class OrdersService {
     return group;
   }
 
-  private async priceItems(items: OrderLineDto[]): Promise<PricedLine[]> {
+  private async priceItems(
+    items: OrderLineDto[],
+    prisma: Prisma.TransactionClient | PrismaService = this.prisma,
+  ): Promise<PricedLine[]> {
     if (!items?.length || items.length > 100)
       throw new BadRequestException(
         'Корзина пуста или содержит слишком много позиций',
       );
     const quantities = new Map<string, number>();
+    const lineKeys = new Map<string, OrderLineDto>();
     for (const line of items) {
       if (
         !line.variantId ||
@@ -412,21 +871,72 @@ export class OrdersService {
       ) {
         throw new BadRequestException('Проверьте товары и их количество');
       }
-      quantities.set(
+      if (
+        !Number.isInteger(line.catalogVersion) ||
+        line.catalogVersion < 1 ||
+        !Array.isArray(line.removedIngredients)
+      ) {
+        throw new BadRequestException('Проверьте состав блюда в корзине');
+      }
+      const normalizedRemovals = [
+        ...new Set(
+          line.removedIngredients.map((name) => name.trim()).filter(Boolean),
+        ),
+      ].sort();
+      if (normalizedRemovals.length !== line.removedIngredients.length) {
+        throw new BadRequestException(
+          'Список удаляемых ингредиентов некорректен',
+        );
+      }
+      const key = JSON.stringify([
         line.variantId,
-        (quantities.get(line.variantId) ?? 0) + line.quantity,
-      );
+        line.catalogVersion,
+        normalizedRemovals,
+      ]);
+      quantities.set(key, (quantities.get(key) ?? 0) + line.quantity);
+      lineKeys.set(key, { ...line, removedIngredients: normalizedRemovals });
     }
-    const variants = await this.prisma.menuItemVariant.findMany({
+    const variantIds = [...new Set(items.map(({ variantId }) => variantId))];
+    const variants = await prisma.menuItemVariant.findMany({
       where: {
-        id: { in: [...quantities.keys()] },
+        id: { in: variantIds },
         menuItem: { isActive: true },
       },
-      include: orderInclude,
+      include: {
+        ...orderInclude,
+        menuItem: {
+          ...orderInclude.menuItem,
+          include: {
+            ...orderInclude.menuItem.include,
+            ingredients: { orderBy: { position: 'asc' } },
+          },
+        },
+      },
     });
-    if (variants.length !== quantities.size)
+    if (variants.length !== variantIds.length)
       throw new BadRequestException('Некоторые блюда больше недоступны');
-    const lines = variants.map((variant) => {
+    const variantById = new Map(
+      variants.map((variant) => [variant.id, variant]),
+    );
+    const lines = [...lineKeys.entries()].map(([key, line]) => {
+      const variant = variantById.get(line.variantId);
+      if (!variant)
+        throw new BadRequestException('Некоторые блюда больше недоступны');
+      if (variant.menuItem.catalogVersion !== line.catalogVersion) {
+        throw new BadRequestException(
+          'Текущее меню ресторана изменилось. Проверьте еще раз блюдо',
+        );
+      }
+      const allowedRemovals = new Set(
+        variant.menuItem.ingredients
+          .filter(({ canRemove }) => canRemove)
+          .map(({ name }) => name),
+      );
+      if (line.removedIngredients.some((name) => !allowedRemovals.has(name))) {
+        throw new BadRequestException(
+          'Состав блюда изменился. Проверьте выбранные ингредиенты',
+        );
+      }
       const restaurant = variant.menuItem.category.menu.restaurant;
       if (restaurant.status !== 'OPEN')
         throw new BadRequestException(
@@ -434,10 +944,12 @@ export class OrdersService {
         );
       return {
         variantId: variant.id,
-        quantity: quantities.get(variant.id)!,
+        quantity: quantities.get(key)!,
         price: variant.price,
         name: variant.menuItem.name,
         variantName: variant.name,
+        removedIngredients: line.removedIngredients,
+        catalogVersion: variant.menuItem.catalogVersion,
         restaurantId: restaurant.id,
         restaurantName: restaurant.name,
         deliveryMinMinutes: restaurant.deliveryMinMinutes,

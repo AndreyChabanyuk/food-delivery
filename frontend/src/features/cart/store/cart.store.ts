@@ -5,6 +5,8 @@ export type CartItem = {
 	variantId: string
 	quantity: number
 	modifiers: string[]
+	removedIngredients: string[]
+	catalogVersion: number
 	price: number
 	name?: string
 	variantName?: string
@@ -25,7 +27,9 @@ type CartStore = {
 export function isSameItem(a: CartItem, b: CartItem) {
 	return (
 		a.variantId === b.variantId &&
-		JSON.stringify([...a.modifiers].sort()) === JSON.stringify([...b.modifiers].sort())
+		a.catalogVersion === b.catalogVersion &&
+		JSON.stringify([...a.modifiers].sort()) === JSON.stringify([...b.modifiers].sort()) &&
+		JSON.stringify([...(a.removedIngredients ?? [])].sort()) === JSON.stringify([...(b.removedIngredients ?? [])].sort())
 	)
 }
 
