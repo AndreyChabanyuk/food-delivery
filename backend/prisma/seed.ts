@@ -886,6 +886,7 @@ async function main() {
       categoryId: desertsMcDonalds.id,
     },
   });
+  
   const strawberryCreamPieVariant = await prisma.menuItemVariant.create({
     data: {
       name: 'Стандарт',
