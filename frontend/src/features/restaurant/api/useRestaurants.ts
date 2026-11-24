@@ -1,15 +1,8 @@
 import { getMenuItem, getRestaurants } from '@/shared/api/restaurants'
-import type { Cuisine, Restaurant } from '@prisma/client'
 import { useQuery } from '@tanstack/react-query'
+import type { RestaurantCardData } from '@/shared/types/restaurant.types'
 
-export type RestaurantListItem = Restaurant & {
-    cuisines: Cuisine[]
-    rating: number | null
-    ratingCount: number
-    deliveryMinMinutes: number
-    deliveryMaxMinutes: number
-    tags: string[]
-}
+export type RestaurantListItem = RestaurantCardData
 
 export function useRestaurants(params?: {
     limit?: number
