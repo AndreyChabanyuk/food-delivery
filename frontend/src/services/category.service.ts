@@ -4,6 +4,7 @@ export async function getCategories(params?: {
 	limit?: number 
 	offset?: number
 }) {
+	
     const categories = await prisma.category.findMany({
 			take: params?.limit,
 			skip: params?.offset,
