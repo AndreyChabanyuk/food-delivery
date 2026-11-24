@@ -4,7 +4,7 @@ import Heading from "@/shared/ui/Heading";
 import { Menu } from "@/shared/ui/Menu";
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { Faq } from "@/widgets/About/Faq";
+import { Faq, type ActiveTab } from "@/widgets/About/Faq";
 import { WhoWeAre } from "./WhoWeAre";
 import { Partner } from "./Partner";
 import { Support } from "./Support";
@@ -12,20 +12,29 @@ import { Support } from "./Support";
 export function About() {
   const searchParams = useSearchParams();
 
-  const activeTab = searchParams.get("tab") || "how_work";
+  const requestedTab = searchParams.get("tab");
+  const activeTabs = [
+    "how_work",
+    "methods_pay",
+    "track_order",
+    "discounts",
+    "area_work",
+  ] as const satisfies readonly ActiveTab[];
+  const activeTab: ActiveTab = activeTabs.includes(requestedTab as ActiveTab)
+    ? (requestedTab as ActiveTab)
+    : "how_work";
 
   useEffect(() => {
     const tab = searchParams.get("tab");
-    console.log(document.getElementById("how-it-works"));
-    if (tab) {
-      setTimeout(() => {
+    if (!tab) return;
+    const timeout = window.setTimeout(() => {
         window.scrollTo({
           top: document.getElementById("how-it-works")?.offsetTop ?? 0,
           behavior: "smooth",
         });
       }, 300);
-    }
-  }, []);
+    return () => window.clearTimeout(timeout);
+  }, [searchParams]);
   const navLinks = [
     {
       id: "faq",

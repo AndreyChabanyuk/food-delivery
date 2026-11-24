@@ -4,11 +4,18 @@ import { Prisma } from '@prisma/client'
 
 
 
+type VariantWithDetails = Prisma.MenuItemVariantGetPayload<{
+    include: {
+        menuItem: { include: { category: { include: { menu: true } } } }
+        modifierGroups: { include: { modifiers: true } }
+    }
+}>
+
 type PreparedItem = {
-    variant: any
+    variant: VariantWithDetails
     quantity: number
     itemTotal: number
-    selectedModifiers: any[]
+    selectedModifiers: ModifierType[]
 }
 
 type ModifierType = Prisma.ModifierGetPayload<object>

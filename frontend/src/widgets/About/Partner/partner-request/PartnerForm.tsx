@@ -1,7 +1,7 @@
 "use client"
 
 import Input from '@/shared/ui/Input'
-import { CreatePartnerDto, PartnerFormData } from './types'
+import type { CreatePartnerDto, PartnerFormData } from './types'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
 import { partnerSchema } from './schema'
@@ -30,9 +30,14 @@ export function PartnerForm({onSuccess}: PartnerFormProps) {
         }
     })
 
-    const onSubmit = async (data: CreatePartnerDto) => {
-        const {agreement, ...partnerData} = data
-
+    const onSubmit = async (data: PartnerFormData) => {
+        const partnerData: CreatePartnerDto = {
+            restaurant: data.restaurant,
+            owner: data.owner,
+            phone: data.phone,
+            email: data.email,
+            description: data.description,
+        }
         try{
             await postPartnerFormData(partnerData)
             onSuccess()
@@ -65,7 +70,7 @@ export function PartnerForm({onSuccess}: PartnerFormProps) {
             className="bg-inputBackground border border-gray-500 rounded-md p-2" placeholder="Email"
             error={errors.email?.message}
             />
-            <Textarea className="bg-inputBackground border rounded-md p-2 resize-none border-gray-500 w-full h-25" placeholder="Расскажите немного о вашей заведении" error={errors.description?.message}/>
+            <Textarea {...register("description")} className="bg-inputBackground border rounded-md p-2 resize-none border-gray-500 w-full h-25" placeholder="Расскажите немного о вашей заведении" error={errors.description?.message}/>
             <InputCheckbox  {...register("agreement")} error={errors.agreement?.message}  className="bg-inputBackground border border-gray-500 rounded-md p-2 accent-inputBackground outline-none focus: outline-none appearance-none" label="Я соглашаюсь с условиями обработки персональных данных"/>
            <Button type="submit" className="cursor-pointer">Отправить заявку</Button>
 		</form>

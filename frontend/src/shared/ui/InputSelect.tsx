@@ -13,7 +13,7 @@ export default function InputSelect({
 }: InputSelectProps) {
   return (
     <div className="flex flex-col">
-      <select className={cn('cursor-pointer',className)}>
+      <select {...props} className={cn('cursor-pointer', className)}>
         {data &&
           data.map((item) => (
             <option key={item} value={item}>

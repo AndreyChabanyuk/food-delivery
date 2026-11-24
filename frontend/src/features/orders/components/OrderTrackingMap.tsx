@@ -62,13 +62,14 @@ export default function OrderTrackingMap({ restaurant, destination, courier, cou
     void loadYandexMaps({ requireSuggest: false }).then(async (maps) => {
       if (!active || !containerRef.current) return
       const courierPoint: [number, number] = [courierLongitude, courierLatitude]
+      const courierOrigin = { latitude: courierLatitude, longitude: courierLongitude }
       const destinationPoint: [number, number] = [destinationLongitude, destinationLatitude]
       const restaurantPoint: [number, number] = [restaurantLongitude, restaurantLatitude]
       const routeType = courierTransport === 'FOOT' ? 'walking' : 'driving'
       const routeKey = [pickedUp, routeType, ...restaurantPoint, ...destinationPoint].join(':')
       const cachedRoute = routeCacheRef.current
       const movedSinceRoute = cachedRoute
-        ? distanceInMeters(courier, cachedRoute.origin)
+        ? distanceInMeters(courierOrigin, cachedRoute.origin)
         : Number.POSITIVE_INFINITY
       const shouldRequestRoute = !cachedRoute || cachedRoute.key !== routeKey ||
         (Date.now() - cachedRoute.requestedAt >= 60_000 && (movedSinceRoute >= 200 || cachedRoute.isFallback))
@@ -123,11 +124,11 @@ export default function OrderTrackingMap({ restaurant, destination, courier, cou
           if (!coordinates?.length) throw new Error('Маршрут не найден')
           if (!active) return
           routeLine.update({ geometry: { type: 'LineString', coordinates } })
-          routeCacheRef.current = { key: routeKey, coordinates, origin: courier, requestedAt, isFallback: false }
+          routeCacheRef.current = { key: routeKey, coordinates, origin: courierOrigin, requestedAt, isFallback: false }
           setError('')
         } catch {
           if (!active) return
-          routeCacheRef.current = { key: routeKey, coordinates: fallbackCoordinates, origin: courier, requestedAt, isFallback: true }
+          routeCacheRef.current = { key: routeKey, coordinates: fallbackCoordinates, origin: courierOrigin, requestedAt, isFallback: true }
           setError('Не удалось построить маршрут. Показана примерная линия между точками.')
         }
       }
@@ -139,7 +140,7 @@ export default function OrderTrackingMap({ restaurant, destination, courier, cou
       active = false
       destroy?.()
     }
-  }, [courierLatitude, courierLongitude, courierName, courierTransport, destinationLatitude, destinationLongitude, pickedUp, restaurantLatitude, restaurantLongitude])
+  }, [courierLatitude, courierLongitude, courierName, courierTransport, destinationLabel, destinationLatitude, destinationLongitude, pickedUp, restaurantLatitude, restaurantLongitude])
 
   return (
     <div className="relative mt-3 h-64 overflow-hidden rounded-xl bg-[#f4f2ed]">

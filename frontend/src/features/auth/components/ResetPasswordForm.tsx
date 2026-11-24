@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import Button from "@/shared/ui/Button";
 import PasswordInput from "@/shared/ui/PasswordInput";
 import { useResetPassword } from "@/features/auth/api/useResetPassword";
@@ -19,14 +19,14 @@ export default function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors },
   } = useForm<ResetPasswordFormData>({
     resolver: zodResolver(resetPasswordSchema),
     mode: "onChange",
     defaultValues: { password: "", confirmPassword: "" },
   });
-  const password = watch("password") ?? "";
+  const password = useWatch({ control, name: "password" }) ?? "";
   const checks = [
     password.length >= 6,
     /[A-ZА-ЯЁ]/.test(password),
