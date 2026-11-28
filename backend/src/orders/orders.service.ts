@@ -36,6 +36,21 @@ type PricedLine = {
   deliveryMaxMinutes: number;
 };
 
+type ExistingOrderGroup = {
+  id: string;
+  paymentMethod: 'CASH' | 'CARD_ON_DELIVERY' | 'ONLINE';
+  paymentStatus: 'NOT_REQUIRED' | 'PENDING' | 'PAID' | 'FAILED';
+  paymentConfirmationUrl: string | null;
+};
+
+type CreatedOrderGroup = Prisma.OrderGroupGetPayload<{
+  include: {
+    orders: {
+      include: { restaurant: { select: { id: true; name: true } } };
+    };
+  };
+}>;
+
 @Injectable()
 export class OrdersService {
   constructor(private readonly prisma: PrismaService) {}
@@ -44,6 +59,35 @@ export class OrdersService {
     const shopId = process.env.YOOKASSA_SHOP_ID;
     const secretKey = process.env.YOOKASSA_SECRET_KEY;
     return shopId && secretKey ? { shopId, secretKey } : null;
+  }
+
+  private async idempotentResponse(
+    existing: ExistingOrderGroup,
+    userId?: string,
+  ) {
+    if (!userId && existing.paymentMethod === 'ONLINE') {
+      const paymentStatusToken = randomBytes(32).toString('hex');
+      await this.prisma.orderGroup.update({
+        where: { id: existing.id },
+        data: {
+          paymentStatusTokenHash: createHash('sha256')
+            .update(paymentStatusToken)
+            .digest('hex'),
+        },
+      });
+      const order = await this.get(existing.id);
+      return {
+        id: order.id,
+        paymentStatus: order.paymentStatus,
+        paymentConfirmationUrl: order.paymentConfirmationUrl,
+        paymentStatusToken,
+      };
+    }
+    return {
+      id: existing.id,
+      paymentStatus: existing.paymentStatus,
+      paymentConfirmationUrl: existing.paymentConfirmationUrl,
+    };
   }
 
   async quote(items: OrderLineDto[], tx?: Prisma.TransactionClient) {
@@ -102,106 +146,97 @@ export class OrdersService {
     const existing = await this.prisma.orderGroup.findUnique({
       where: { idempotencyKey: key },
     });
-    if (existing) {
-      if (!userId && existing.paymentMethod === 'ONLINE') {
-        const paymentStatusToken = randomBytes(32).toString('hex');
-        await this.prisma.orderGroup.update({
-          where: { id: existing.id },
-          data: {
-            paymentStatusTokenHash: createHash('sha256')
-              .update(paymentStatusToken)
-              .digest('hex'),
-          },
-        });
-        const order = await this.get(existing.id);
-        return {
-          id: order.id,
-          paymentStatus: order.paymentStatus,
-          paymentConfirmationUrl: order.paymentConfirmationUrl,
-          paymentStatusToken,
-        };
-      }
-      return {
-        id: existing.id,
-        paymentStatus: existing.paymentStatus,
-        paymentConfirmationUrl: existing.paymentConfirmationUrl,
-      };
-    }
+    if (existing) return this.idempotentResponse(existing, userId);
 
     const paymentStatusToken =
       body.paymentMethod === 'ONLINE' && !userId
         ? randomBytes(32).toString('hex')
         : undefined;
-    const created = await this.prisma.$transaction(async (tx) => {
-      const variantIds = [
-        ...new Set(body.items.map(({ variantId }) => variantId)),
-      ];
-      if (variantIds.length) {
-        await tx.$queryRaw(Prisma.sql`
+    let created: CreatedOrderGroup;
+    try {
+      created = await this.prisma.$transaction(async (tx) => {
+        const variantIds = [
+          ...new Set(body.items.map(({ variantId }) => variantId)),
+        ];
+        if (variantIds.length) {
+          await tx.$queryRaw(Prisma.sql`
           SELECT mi."id"
           FROM "MenuItem" mi
           JOIN "MenuItemVariant" v ON v."menuItemId" = mi."id"
           WHERE v."id" IN (${Prisma.join(variantIds)})
           FOR SHARE OF mi
         `);
-      }
-      const quote = await this.quote(body.items, tx);
-      const items = quote.restaurants;
-      return tx.orderGroup.create({
-        data: {
-          customerName: body.customerName.trim(),
-          phone: body.phone.trim(),
-          street: body.street.trim(),
-          house: body.house.trim(),
-          latitude: body.latitude,
-          longitude: body.longitude,
-          apartment: body.apartment?.trim() || null,
-          entrance: body.entrance?.trim() || null,
-          comment: body.comment?.trim() || null,
-          itemsTotal: quote.itemsTotal,
-          deliveryFee: quote.deliveryFee,
-          totalPrice: quote.total,
-          deliveryMinMinutes: quote.deliveryMinMinutes,
-          deliveryMaxMinutes: quote.deliveryMaxMinutes,
-          paymentMethod: body.paymentMethod,
-          paymentStatus:
-            body.paymentMethod === 'ONLINE' ? 'PENDING' : 'NOT_REQUIRED',
-          paymentStatusTokenHash: paymentStatusToken
-            ? createHash('sha256').update(paymentStatusToken).digest('hex')
-            : null,
-          idempotencyKey: key,
-          userId: userId ?? null,
-          orders: {
-            create: items.map((group) => ({
-              restaurantId: group.restaurantId,
-              totalPrice: group.subtotal,
-              userId: userId ?? null,
-              items: {
-                create: group.items.map((line) => ({
-                  variantId: line.variantId,
-                  quantity: line.quantity,
-                  price: line.price * line.quantity,
-                  itemName: line.name,
-                  variantName: line.variantName,
-                  catalogVersion: line.catalogVersion,
-                  removedIngredients: {
-                    create: line.removedIngredients.map((name, position) => ({
-                      name,
-                      position,
-                    })),
-                  },
-                })),
-              },
-            })),
+        }
+        const quote = await this.quote(body.items, tx);
+        const items = quote.restaurants;
+        return tx.orderGroup.create({
+          data: {
+            customerName: body.customerName.trim(),
+            phone: body.phone.trim(),
+            street: body.street.trim(),
+            house: body.house.trim(),
+            latitude: body.latitude,
+            longitude: body.longitude,
+            apartment: body.apartment?.trim() || null,
+            entrance: body.entrance?.trim() || null,
+            comment: body.comment?.trim() || null,
+            itemsTotal: quote.itemsTotal,
+            deliveryFee: quote.deliveryFee,
+            totalPrice: quote.total,
+            deliveryMinMinutes: quote.deliveryMinMinutes,
+            deliveryMaxMinutes: quote.deliveryMaxMinutes,
+            paymentMethod: body.paymentMethod,
+            paymentStatus:
+              body.paymentMethod === 'ONLINE' ? 'PENDING' : 'NOT_REQUIRED',
+            paymentStatusTokenHash: paymentStatusToken
+              ? createHash('sha256').update(paymentStatusToken).digest('hex')
+              : null,
+            idempotencyKey: key,
+            userId: userId ?? null,
+            orders: {
+              create: items.map((group) => ({
+                restaurantId: group.restaurantId,
+                totalPrice: group.subtotal,
+                userId: userId ?? null,
+                items: {
+                  create: group.items.map((line) => ({
+                    variantId: line.variantId,
+                    quantity: line.quantity,
+                    price: line.price * line.quantity,
+                    itemName: line.name,
+                    variantName: line.variantName,
+                    catalogVersion: line.catalogVersion,
+                    removedIngredients: {
+                      create: line.removedIngredients.map((name, position) => ({
+                        name,
+                        position,
+                      })),
+                    },
+                  })),
+                },
+              })),
+            },
           },
-        },
-        include: {
-          orders: {
-            include: { restaurant: { select: { id: true, name: true } } },
+          include: {
+            orders: {
+              include: { restaurant: { select: { id: true, name: true } } },
+            },
           },
-        },
+        });
       });
-    });
+    } catch (error) {
+      if (
+        !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+        error.code !== 'P2002'
+      ) {
+        throw error;
+      }
+      const concurrentOrder = await this.prisma.orderGroup.findUnique({
+        where: { idempotencyKey: key },
+      });
+      if (!concurrentOrder) throw error;
+      return this.idempotentResponse(concurrentOrder, userId);
+    }
     if (body.paymentMethod !== 'ONLINE') {
       return {
         id: created.id,

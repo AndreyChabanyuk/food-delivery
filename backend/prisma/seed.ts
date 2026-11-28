@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
+import { seedExpandedRestaurantMenus } from './seed-restaurant-menus';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -22,12 +23,13 @@ async function main() {
 
   if (restaurantCount || categoryCount || cuisineCount || orderCount) {
     console.info(
-      'Seed пропущен: база уже содержит каталог или заказы. Существующие данные не изменены.',
+      'Полный seed пропущен: база уже содержит каталог или заказы. Добавляю только недостающие демо-позиции меню, существующие записи не перезаписываются.',
     );
+    await seedExpandedRestaurantMenus(prisma);
     return;
   }
 
-  // Seed only initializes an empty database. Never delete real or edited data here.
+  // The full catalog initializes an empty database; existing databases only receive missing demo menu rows below.
   /* Кухни */
   await prisma.user.upsert({
     where: { email: 'test@test.com' },
@@ -3040,6 +3042,7 @@ async function main() {
     },
     data: { tasteProfile: 'SAVORY' },
   });
+  await seedExpandedRestaurantMenus(prisma);
   /* Категории */
 }
 
