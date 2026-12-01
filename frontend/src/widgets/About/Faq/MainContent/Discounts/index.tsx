@@ -11,7 +11,7 @@ export function Discounts() {
 					за обновлениями в приложении и на нашем сайте!
 				</p>
 				<div className='flex justify-center '>
-					<DiscountsIcon className='h-auto w-40 sm:w-52.5' />
+					<DiscountsIcon className='h-auto w-140' />
 				</div>
 			</div>
 		</section>

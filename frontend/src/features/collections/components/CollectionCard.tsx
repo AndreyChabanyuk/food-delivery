@@ -20,7 +20,7 @@ export function CollectionCard({ collection }: Props) {
         </span>
         <span className="truncate text-sm text-gray-600">до {formatRubles(collection.budget)}</span>
       </span>
-      <span className="relative size-[84px] shrink-0">
+      <span className="relative size-[72px] shrink-0">
         <span className="absolute inset-0 overflow-hidden rounded-full bg-orange-50">
           {collection.coverImage && (
             <Image
@@ -32,7 +32,7 @@ export function CollectionCard({ collection }: Props) {
             />
           )}
         </span>
-        <span className="absolute -bottom-1 -right-1 z-10 flex size-7 items-center justify-center rounded-full border-2 border-white bg-[#ff8500] text-white">
+        <span className="absolute -bottom-1 -right-1 z-10 flex size-6 items-center justify-center rounded-full border-2 border-white bg-[#ff8500] text-white">
           <span className="-mt-px text-xl leading-none">+</span>
         </span>
       </span>
