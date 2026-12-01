@@ -5,6 +5,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { DeliveryStatus, OrderStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,6 +14,9 @@ import {
   OrderLineDto,
   SubmitOrderReviewDto,
 } from './dto/order.dto';
+
+const FIRST_ORDER_PROMO_CODE = 'ORDER5';
+const FIRST_ORDER_PROMO_PERCENT = 5;
 
 const orderInclude = {
   menuItem: {
@@ -90,14 +94,98 @@ export class OrdersService {
     };
   }
 
-  async quote(items: OrderLineDto[], tx?: Prisma.TransactionClient) {
-    const lines = await this.priceItems(items, tx ?? this.prisma);
+  private normalizePromoPhone(phone?: string) {
+    const digits = phone?.replace(/\D/g, '') ?? '';
+    if (digits.length === 10) return `+7${digits}`;
+    if (digits.length === 11 && digits.startsWith('8')) {
+      return `+7${digits.slice(1)}`;
+    }
+    if (digits.length === 11 && digits.startsWith('7')) return `+${digits}`;
+    return null;
+  }
+
+  private async getPromoDiscount(
+    promoCode: string | undefined,
+    itemsTotal: number,
+    userId: string | undefined,
+    phone: string | undefined,
+    database: Prisma.TransactionClient | PrismaService,
+  ) {
+    const normalizedCode = promoCode?.trim().toUpperCase();
+    if (!normalizedCode) return { promoCode: null, discountAmount: 0 };
+    if (normalizedCode !== FIRST_ORDER_PROMO_CODE) {
+      throw new BadRequestException('Такого промокода нет');
+    }
+    if (!userId) {
+      throw new UnauthorizedException(
+        'Войдите в аккаунт, чтобы использовать промокод',
+      );
+    }
+
+    const normalizedPhone = this.normalizePromoPhone(phone);
+    const previousPhoneGroups = normalizedPhone
+      ? await database.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+          SELECT "id"
+          FROM "OrderGroup"
+          WHERE RIGHT(
+            regexp_replace("phone", '[^0-9]', '', 'g'),
+            10
+          ) = ${normalizedPhone.slice(-10)}
+        `)
+      : [];
+    const previousGroups = await database.orderGroup.findMany({
+      where: {
+        OR: [
+          { userId },
+          { id: { in: previousPhoneGroups.map(({ id }) => id) } },
+        ],
+      },
+      select: {
+        paymentStatus: true,
+        orders: { select: { status: true } },
+      },
+    });
+    const hasUsedOrPendingFirstOrder = previousGroups.some(
+      ({ paymentStatus, orders }) =>
+        paymentStatus !== 'FAILED' &&
+        orders.some(({ status }) => status !== OrderStatus.CANCELLED),
+    );
+    if (hasUsedOrPendingFirstOrder) {
+      throw new BadRequestException(
+        'Промокод действует только на первый заказ',
+      );
+    }
+
+    return {
+      promoCode: normalizedCode,
+      discountAmount: Math.round(
+        (itemsTotal * FIRST_ORDER_PROMO_PERCENT) / 100,
+      ),
+    };
+  }
+
+  async quote(
+    items: OrderLineDto[],
+    tx?: Prisma.TransactionClient,
+    userId?: string,
+    promoCode?: string,
+    phone?: string,
+  ) {
+    const database = tx ?? this.prisma;
+    const lines = await this.priceItems(items, database);
     const grouped = this.groupLines(lines);
     const itemsTotal = lines.reduce(
       (sum, line) => sum + line.price * line.quantity,
       0,
     );
     const deliveryFee = itemsTotal >= 1500 ? 0 : itemsTotal > 1000 ? 130 : 199;
+    const promo = await this.getPromoDiscount(
+      promoCode,
+      itemsTotal,
+      userId,
+      phone,
+      database,
+    );
     const minMinutes = Math.max(
       ...grouped.map((group) => group.deliveryMinMinutes),
     );
@@ -126,7 +214,9 @@ export class OrdersService {
       ),
       itemsTotal,
       deliveryFee,
-      total: itemsTotal + deliveryFee,
+      promoCode: promo.promoCode,
+      discountAmount: promo.discountAmount,
+      total: itemsTotal - promo.discountAmount + deliveryFee,
       deliveryMinMinutes: minMinutes,
       deliveryMaxMinutes: maxMinutes,
       onlinePaymentEnabled: Boolean(this.yooKassaCredentials),
@@ -155,6 +245,11 @@ export class OrdersService {
     let created: CreatedOrderGroup;
     try {
       created = await this.prisma.$transaction(async (tx) => {
+        if (body.promoCode && userId) {
+          await tx.$queryRaw(Prisma.sql`
+            SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE
+          `);
+        }
         const variantIds = [
           ...new Set(body.items.map(({ variantId }) => variantId)),
         ];
@@ -167,7 +262,13 @@ export class OrdersService {
           FOR SHARE OF mi
         `);
         }
-        const quote = await this.quote(body.items, tx);
+        const quote = await this.quote(
+          body.items,
+          tx,
+          userId,
+          body.promoCode,
+          body.phone,
+        );
         const items = quote.restaurants;
         return tx.orderGroup.create({
           data: {
@@ -182,6 +283,8 @@ export class OrdersService {
             comment: body.comment?.trim() || null,
             itemsTotal: quote.itemsTotal,
             deliveryFee: quote.deliveryFee,
+            promoCode: quote.promoCode,
+            discountAmount: quote.discountAmount,
             totalPrice: quote.total,
             deliveryMinMinutes: quote.deliveryMinMinutes,
             deliveryMaxMinutes: quote.deliveryMaxMinutes,
@@ -477,6 +580,8 @@ export class OrdersService {
         longitude: true,
         itemsTotal: true,
         deliveryFee: true,
+        promoCode: true,
+        discountAmount: true,
         totalPrice: true,
         deliveryMinMinutes: true,
         deliveryMaxMinutes: true,

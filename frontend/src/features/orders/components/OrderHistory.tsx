@@ -257,6 +257,7 @@ function OrderCard({ order, notifications, onOpenDetails, onRepeat, isRepeating 
             <dt className="text-gray-500">Адрес доставки</dt><dd className="break-words font-medium text-secondBackground">{address}</dd>
             <dt className="text-gray-500">Получатель</dt><dd className="break-words font-medium text-secondBackground">{order.customerName}, {order.phone}</dd>
             <dt className="text-gray-500">Блюда</dt><dd className="font-medium text-secondBackground">{formatRubles(order.itemsTotal)}</dd>
+            {order.discountAmount > 0 && <><dt className="text-green-700">Промокод {order.promoCode}</dt><dd className="font-medium text-green-700">−{formatRubles(order.discountAmount)}</dd></>}
             <dt className="text-gray-500">Доставка</dt><dd className="font-medium text-secondBackground">{order.deliveryFee ? formatRubles(order.deliveryFee) : 'Бесплатно'}</dd>
           </dl>
         </div>

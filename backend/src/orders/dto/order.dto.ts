@@ -46,6 +46,17 @@ export class OrderItemsDto {
   items!: OrderLineDto[];
 }
 
+export class OrderQuoteDto extends OrderItemsDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  promoCode?: string;
+
+  @IsOptional()
+  @IsString()
+  phone?: string;
+}
+
 export class SubmitOrderReviewDto {
   @IsInt()
   @Min(1)
@@ -85,6 +96,7 @@ export class CreateOrderDto extends OrderItemsDto {
   @IsOptional() @IsString() entrance?: string;
   @IsOptional() @IsString() comment?: string;
   @IsString() @MinLength(8) idempotencyKey!: string;
+  @IsOptional() @IsString() @MaxLength(32) promoCode?: string;
   @IsIn(['CASH', 'CARD_ON_DELIVERY', 'ONLINE']) paymentMethod!:
     'CASH' | 'CARD_ON_DELIVERY' | 'ONLINE';
 }
