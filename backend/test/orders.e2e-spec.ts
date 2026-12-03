@@ -268,7 +268,7 @@ describe('Orders integration (PostgreSQL)', () => {
     });
 
     const stored = await prisma.orderGroup.findUniqueOrThrow({
-      where: { id: body.idempotencyKey },
+      where: { idempotencyKey: body.idempotencyKey },
       include: {
         orders: {
           include: {
