@@ -19,6 +19,10 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  canCourierDeliveryTransition,
+  canRestaurantTransition,
+} from './order-status.policy';
+import {
   RestaurantHoursEntryDto,
   UpdateCourierAvailabilityDto,
   UpdateCourierLocationDto,
@@ -765,7 +769,7 @@ export class OperationsService {
       staffRole = membership.role;
     }
 
-    const canTransition = this.canRestaurantTransition(
+    const canTransition = canRestaurantTransition(
       order.status,
       status,
       staffRole,
@@ -796,11 +800,7 @@ export class OperationsService {
         if (!currentMembership?.isActive)
           throw new ForbiddenException('Нет доступа к заказам этого ресторана');
         if (
-          !this.canRestaurantTransition(
-            order.status,
-            status,
-            currentMembership.role,
-          )
+          !canRestaurantTransition(order.status, status, currentMembership.role)
         )
           throw new BadRequestException('Недопустимый переход статуса заказа');
       }
@@ -813,7 +813,7 @@ export class OperationsService {
       });
       if (!lockedOrder || lockedOrder.status !== order.status)
         throw new ConflictException('Статус уже изменился, обновите список');
-      if (!this.canRestaurantTransition(lockedOrder.status, status, staffRole))
+      if (!canRestaurantTransition(lockedOrder.status, status, staffRole))
         throw new BadRequestException('Недопустимый переход статуса заказа');
 
       if (status === OrderStatus.PREPARING || status === OrderStatus.READY) {
@@ -875,26 +875,6 @@ export class OperationsService {
     });
     if (status === OrderStatus.READY) await this.dispatchReadyDeliveries();
     return result;
-  }
-
-  private canRestaurantTransition(
-    current: OrderStatus,
-    next: OrderStatus,
-    role?: RestaurantStaffRole,
-  ) {
-    if (current === OrderStatus.PENDING && next === OrderStatus.ACCEPTED)
-      return role === undefined || role === RestaurantStaffRole.MANAGER;
-    if (current === OrderStatus.PENDING && next === OrderStatus.CANCELLED)
-      return role === undefined || role === RestaurantStaffRole.MANAGER;
-    if (current === OrderStatus.ACCEPTED && next === OrderStatus.PREPARING)
-      return role === undefined || role === RestaurantStaffRole.KITCHEN;
-    if (current === OrderStatus.PREPARING && next === OrderStatus.READY)
-      return role === undefined || role === RestaurantStaffRole.KITCHEN;
-    if (current === OrderStatus.ACCEPTED && next === OrderStatus.CANCELLED)
-      return role === undefined || role === RestaurantStaffRole.MANAGER;
-    if (current === OrderStatus.PREPARING && next === OrderStatus.CANCELLED)
-      return role === undefined || role === RestaurantStaffRole.MANAGER;
-    return false;
   }
 
   async assignCourier(orderId: string, courierId: string) {
@@ -1769,12 +1749,7 @@ export class OperationsService {
     });
     if (!delivery) throw new NotFoundException('Доставка не найдена');
 
-    const transitions: Partial<Record<DeliveryStatus, DeliveryStatus>> = {
-      [DeliveryStatus.ASSIGNED]: DeliveryStatus.ACCEPTED,
-      [DeliveryStatus.ACCEPTED]: DeliveryStatus.PICKED_UP,
-      [DeliveryStatus.PICKED_UP]: DeliveryStatus.DELIVERED,
-    };
-    if (transitions[delivery.status] !== next)
+    if (!canCourierDeliveryTransition(delivery.status, next))
       throw new BadRequestException('Недопустимый переход статуса доставки');
 
     const result = await this.prisma.$transaction(async (tx) => {

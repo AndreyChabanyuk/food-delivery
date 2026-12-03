@@ -568,6 +568,8 @@ model OrderGroup {
   comment                String?
   itemsTotal             Int
   deliveryFee            Int
+  promoCode              String?
+  discountAmount         Int                 @default(0)
   totalPrice             Int
   deliveryMinMinutes     Int
   deliveryMaxMinutes     Int

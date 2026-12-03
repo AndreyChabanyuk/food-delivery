@@ -10,6 +10,8 @@ export type OrderQuote = {
   }>
   itemsTotal: number
   deliveryFee: number
+  promoCode: string | null
+  discountAmount: number
   total: number
   deliveryMinMinutes: number
   deliveryMaxMinutes: number
@@ -28,6 +30,7 @@ export type CreateOrderInput = {
   comment?: string
   paymentMethod: 'CASH' | 'CARD_ON_DELIVERY' | 'ONLINE'
   idempotencyKey: string
+  promoCode?: string
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -44,8 +47,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body
 }
 
-export function getOrderQuote(items: OrderDraftItem[]) {
-  return request<OrderQuote>('/quote', { method: 'POST', body: JSON.stringify({ items }) })
+export function getOrderQuote(
+  items: OrderDraftItem[],
+  options?: { promoCode?: string; phone?: string },
+) {
+  return request<OrderQuote>('/quote', {
+    method: 'POST',
+    body: JSON.stringify({ items, ...options }),
+  })
 }
 
 export function createOrder(order: CreateOrderInput) {
@@ -72,6 +81,8 @@ export type MyOrder = {
   longitude: number | null
   itemsTotal: number
   deliveryFee: number
+  promoCode: string | null
+  discountAmount: number
   totalPrice: number
   deliveryMinMinutes: number
   deliveryMaxMinutes: number

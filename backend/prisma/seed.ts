@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
+import { seedExpandedRestaurantMenus } from './seed-restaurant-menus';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -22,12 +23,13 @@ async function main() {
 
   if (restaurantCount || categoryCount || cuisineCount || orderCount) {
     console.info(
-      'Seed пропущен: база уже содержит каталог или заказы. Существующие данные не изменены.',
+      'Полный seed пропущен: база уже содержит каталог или заказы. Добавляю только недостающие демо-позиции меню, существующие записи не перезаписываются.',
     );
+    await seedExpandedRestaurantMenus(prisma);
     return;
   }
 
-  // Seed only initializes an empty database. Never delete real or edited data here.
+  // The full catalog initializes an empty database; existing databases only receive missing demo menu rows below.
   /* Кухни */
   await prisma.user.upsert({
     where: { email: 'test@test.com' },
@@ -464,7 +466,7 @@ async function main() {
   const newItemsMcDonalds = await prisma.menuCategory.create({
     data: {
       name: 'Новинки',
-      position: 1,
+      position: 2,
       menuId: mcMainMenu.id,
     },
   });
@@ -516,7 +518,7 @@ async function main() {
   const burgersMcDonalds = await prisma.menuCategory.create({
     data: {
       name: 'Бургеры',
-      position: 2,
+      position: 1,
       menuId: mcMainMenu.id,
       image: '/images/categories/Burgers.png',
 
@@ -1294,11 +1296,20 @@ async function main() {
   });
   const burgerKingMenuCategory = await prisma.menuCategory.create({
     data: {
-      name: 'Бургеры и картофель',
+      name: 'Бургеры',
       position: 1,
       menuId: burgerKingMenu.id,
       image: '/images/categories/Burgers.png',
       categoryId: burgersCategory.id,
+    },
+  });
+  const burgerKingSidesCategory = await prisma.menuCategory.create({
+    data: {
+      name: 'Картофель и закуски',
+      position: 2,
+      menuId: burgerKingMenu.id,
+      image: '/images/categories/Salads.png',
+      categoryId: snacksSaladsCategory.id,
     },
   });
   const whopper = await prisma.menuItem.create({
@@ -1316,8 +1327,8 @@ async function main() {
     data: {
       name: 'Картофель фри',
       description: 'Картофельные палочки, обжаренные до золотистой корочки.',
-      image: '/images/categories/Hashbrown.png',
-      categoryId: burgerKingMenuCategory.id,
+      image: '/images/menu/burger-king/sides/king_fries.png',
+      categoryId: burgerKingSidesCategory.id,
     },
   });
   const burgerKingFriesVariant = await prisma.menuItemVariant.create({
@@ -1333,11 +1344,20 @@ async function main() {
   });
   const rosticsMenuCategory = await prisma.menuCategory.create({
     data: {
-      name: 'Бургеры и картофель',
+      name: 'Бургеры',
       position: 1,
       menuId: rosticsMenu.id,
       image: '/images/categories/Burgers.png',
       categoryId: burgersCategory.id,
+    },
+  });
+  const rosticsSidesCategory = await prisma.menuCategory.create({
+    data: {
+      name: 'Гарниры и закуски',
+      position: 4,
+      menuId: rosticsMenu.id,
+      image: '/images/categories/Salads.png',
+      categoryId: snacksSaladsCategory.id,
     },
   });
   const rosticsBurger = await prisma.menuItem.create({
@@ -1356,7 +1376,7 @@ async function main() {
       name: 'Картофель фри',
       description: 'Картофель фри с хрустящей корочкой.',
       image: '/images/categories/Hashbrown.png',
-      categoryId: rosticsMenuCategory.id,
+      categoryId: rosticsSidesCategory.id,
     },
   });
   const rosticsFriesVariant = await prisma.menuItemVariant.create({
@@ -1439,7 +1459,7 @@ async function main() {
     data: {
       name: 'Пепперони',
       description: 'Колбаса, сыр, томатный соус',
-      image: '/images/categories/Pizza.png',
+      image: '/images/menu/dodo-pizza/pizzas/01_pepperoni.jpg',
       categoryId: pizzaCategory.id,
     },
   });
@@ -1496,7 +1516,7 @@ async function main() {
     data: {
       name: 'Хашбрауны',
       description: 'Хрустящие картофельные оладьи',
-      image: '/images/categories/Hashbrown.png',
+      image: '/images/menu/dodo-pizza/breakfast/hashbrowns.jpg',
       categoryId: hashbrownCategory.id,
     },
   });
@@ -1542,7 +1562,7 @@ async function main() {
     data: {
       name: 'Омлет с сыром',
       description: 'Нежный омлет с расплавленным сыром',
-      image: 'url',
+      image: '/images/menu/dodo-pizza/breakfast/omelet-cheese.jpg',
       categoryId: omeletteCategory.id,
     },
   });
@@ -1571,7 +1591,7 @@ async function main() {
     data: {
       name: 'Сырники',
       description: 'Классические сырники',
-      image: '/images/categories/Syrniki.png',
+      image: '/images/menu/dodo-pizza/breakfast/syrniki.jpg',
       categoryId: syrnikiCategory.id,
     },
   });
@@ -1618,7 +1638,7 @@ async function main() {
     data: {
       name: 'Капучино',
       description: 'Кофе с молочной пеной',
-      image: 'url',
+      image: '/images/menu/dodo-pizza/drinks/cappuccino.jpg',
       categoryId: drinksBreakfastDodoCategory.id,
     },
   });
@@ -1646,7 +1666,7 @@ async function main() {
     data: {
       name: 'Круассан',
       description: 'Свежий круассан',
-      image: 'url',
+      image: '/images/menu/dodo-pizza/desserts/croissant.jpg',
       categoryId: dessertCategory.id,
     },
   });
@@ -2749,7 +2769,7 @@ async function main() {
       price: 620,
       grams: 470,
       nutrition: [52, 46, 142, 1190],
-      image: '/images/categories/Pizza.png',
+      image: '/images/menu/dodo-pizza/pizzas/02_four_cheese.jpg',
       ingredients: [
         { name: 'Тесто', canRemove: false },
         { name: 'Моцарелла', canRemove: true },
@@ -2764,7 +2784,7 @@ async function main() {
       price: 490,
       grams: 430,
       nutrition: [40, 34, 132, 1010],
-      image: '/images/categories/Pizza.png',
+      image: '/images/menu/dodo-pizza/pizzas/03_margherita.jpg',
       ingredients: [
         { name: 'Тесто', canRemove: false },
         { name: 'Томатный соус', canRemove: true },
@@ -2778,7 +2798,7 @@ async function main() {
       price: 590,
       grams: 480,
       nutrition: [48, 40, 140, 1120],
-      image: '/images/categories/Pizza.png',
+      image: '/images/menu/dodo-pizza/pizzas/04_ham_and_mushrooms.jpg',
       ingredients: [
         { name: 'Тесто', canRemove: false },
         { name: 'Томатный соус', canRemove: true },
@@ -2793,7 +2813,7 @@ async function main() {
       price: 690,
       grams: 500,
       nutrition: [55, 50, 145, 1300],
-      image: '/images/categories/Pizza.png',
+      image: '/images/menu/dodo-pizza/pizzas/05_meat.jpg',
       ingredients: [
         { name: 'Тесто', canRemove: false },
         { name: 'Томатный соус', canRemove: true },
@@ -2809,7 +2829,7 @@ async function main() {
       price: 650,
       grams: 490,
       nutrition: [53, 43, 140, 1200],
-      image: '/images/categories/Pizza.png',
+      image: '/images/menu/dodo-pizza/pizzas/06_chicken_bbq.jpg',
       ingredients: [
         { name: 'Тесто', canRemove: false },
         { name: 'Моцарелла', canRemove: true },
@@ -2912,21 +2932,6 @@ async function main() {
         { name: 'Куриная котлета', canRemove: false },
         { name: 'Сыр', canRemove: true },
         { name: 'Овощи', canRemove: true },
-        { name: 'Соус', canRemove: true },
-      ],
-    },
-    {
-      name: 'Маэстро Веджи Бургер',
-      description: 'Бургер с растительной котлетой, свежими овощами и соусом.',
-      price: 249,
-      grams: 210,
-      nutrition: [18, 20, 32, 390],
-      image: '/images/categories/Burgers.png',
-      ingredients: [
-        { name: 'Булочка', canRemove: false },
-        { name: 'Растительная котлета', canRemove: false },
-        { name: 'Салат', canRemove: true },
-        { name: 'Помидор', canRemove: true },
         { name: 'Соус', canRemove: true },
       ],
     },
@@ -3040,6 +3045,7 @@ async function main() {
     },
     data: { tasteProfile: 'SAVORY' },
   });
+  await seedExpandedRestaurantMenus(prisma);
   /* Категории */
 }
 

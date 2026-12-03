@@ -12,7 +12,7 @@ import { AuthService } from '../auth/auth.service';
 import { requireSessionUser } from '../operations/session-auth';
 import {
   CreateOrderDto,
-  OrderItemsDto,
+  OrderQuoteDto,
   SubmitOrderReviewDto,
   YooKassaNotificationDto,
 } from './dto/order.dto';
@@ -26,8 +26,15 @@ export class OrdersController {
   ) {}
 
   @Post('quote')
-  quote(@Body() body: OrderItemsDto) {
-    return this.orders.quote(body.items);
+  async quote(@Body() body: OrderQuoteDto, @Headers('cookie') cookie?: string) {
+    const userId = await this.getOptionalUserId(cookie);
+    return this.orders.quote(
+      body.items,
+      undefined,
+      userId,
+      body.promoCode,
+      body.phone,
+    );
   }
 
   @Post()
@@ -35,20 +42,22 @@ export class OrdersController {
     @Body() body: CreateOrderDto,
     @Headers('cookie') cookie?: string,
   ) {
+    const userId = await this.getOptionalUserId(cookie);
+    return this.orders.create(body, userId);
+  }
+
+  private async getOptionalUserId(cookie?: string) {
     const token = cookie
       ?.split(';')
       .map((part) => part.trim())
       .find((part) => part.startsWith('food_delivery_access='))
       ?.slice('food_delivery_access='.length);
-    let userId: string | undefined;
-    if (token) {
-      try {
-        userId = (await this.auth.getCurrentUser(decodeURIComponent(token))).id;
-      } catch {
-        userId = undefined;
-      }
+    if (!token) return undefined;
+    try {
+      return (await this.auth.getCurrentUser(decodeURIComponent(token))).id;
+    } catch {
+      return undefined;
     }
-    return this.orders.create(body, userId);
   }
 
   @Get('my')
