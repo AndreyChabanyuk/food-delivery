@@ -14,6 +14,7 @@ import { OperationsModule } from './operations/operations.module';
 import { GeocodingModule } from './geocoding/geocoding.module';
 import { CartModule } from './cart/cart.module';
 import { ChatModule } from './chat/chat.module';
+import { SupportModule } from './support/support.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { ChatModule } from './chat/chat.module';
     GeocodingModule,
     CartModule,
     ChatModule,
+    SupportModule,
   ],
   controllers: [AppController],
   providers: [AppService],

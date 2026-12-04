@@ -100,6 +100,10 @@ export function AdminShell({
 				</div>
 
 				{navContent}
+				<Link href="/admin/support" className="mt-5 flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-orange-500">
+					<span aria-hidden="true" className="grid size-7 place-items-center rounded-lg bg-slate-100 text-xs font-bold text-slate-500">Ч</span>
+					Поддержка
+				</Link>
 
 				<div className="mt-auto rounded-2xl border border-slate-200 bg-slate-50 p-3">
 					<p className="truncate text-sm font-semibold">{name}</p>

@@ -84,7 +84,7 @@ export async function loadYandexMaps(options: { requireSuggest?: boolean } = {})
 
   if (!mapsKey || (options.requireSuggest !== false && !suggestKey)) {
     throw new Error(
-      'Для выбора адреса настройте ключи Яндекс Карт в frontend/.env.local. См. frontend/.env.example.',
+      'Для выбора адреса настройте ключи Яндекс Карт.',
     );
   }
 
