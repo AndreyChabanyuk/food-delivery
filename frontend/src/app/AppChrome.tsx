@@ -5,6 +5,7 @@ import { ReactNode, useEffect } from 'react';
 import { Providers } from './providers';
 import Header from '@/widgets/header/Header';
 import Footer from '@/widgets/footer';
+import { SupportChatWidget } from '@/features/support/components/SupportChatWidget';
 
 export function AppChrome({
 	children,
@@ -35,6 +36,7 @@ export function AppChrome({
 				</main>
 			)}
 			{!isAdminRoute && <Footer />}
+			{!isAdminRoute && <SupportChatWidget />}
 		</Providers>
 	);
 }

@@ -117,7 +117,7 @@ async function main() {
     data: {
       name: 'Хинкали',
       slug: 'hinkali',
-      image: '/images/categories/HotEat.png',
+      image: '/images/categories/icons/khinkali.svg',
       showOnHome: true,
       position: 6,
     },
