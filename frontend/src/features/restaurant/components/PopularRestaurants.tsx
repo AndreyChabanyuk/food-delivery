@@ -6,9 +6,10 @@ import { useRestaurants } from "@/features/restaurant/api/useRestaurants";
 import Heading from "@/shared/ui/Heading";
 import { RestaurantCard } from "@/features/restaurant/components/RestaurantCard";
 import ArrowRightIcon from "@/shared/ui/icons/ArrowRightIcon";
+import type { RestaurantCardData } from "@/shared/types/restaurant.types";
 
-export function PopularRestaurants() {
-  const { data, isLoading } = useRestaurants({ limit: 5 });
+export function PopularRestaurants({ initialData }: { initialData?: RestaurantCardData[] }) {
+  const { data, isLoading } = useRestaurants({ limit: 5 }, initialData);
   const railRef = useRef<HTMLDivElement>(null);
 
   // const scrollNext = () => {

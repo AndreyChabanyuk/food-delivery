@@ -4,10 +4,11 @@ import type { CategoryListItem } from "@/shared/types/category.types";
 
 export type { CategoryListItem } from "@/shared/types/category.types";
 
-export function usePopularCategories(params?: { limit?: number; offset?: number }) {
+export function usePopularCategories(params?: { limit?: number; offset?: number }, initialData?: CategoryListItem[]) {
   return useQuery<CategoryListItem[]>({
     queryKey: ["popularCategories", params],
     queryFn: () => getPopularCategories(params),
+    initialData,
   });
 }
 

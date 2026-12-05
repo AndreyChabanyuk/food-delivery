@@ -7,11 +7,12 @@ export type RestaurantListItem = RestaurantCardData
 export function useRestaurants(params?: {
     limit?: number
     offset?: number
-}){
+}, initialData?: RestaurantListItem[]){
     
     return useQuery<RestaurantListItem[]>({
         queryKey: ['restaurants', params],
-        queryFn: () => getRestaurants(params)
+        queryFn: () => getRestaurants(params),
+        initialData,
     })
 }
 
