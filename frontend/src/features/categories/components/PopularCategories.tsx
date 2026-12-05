@@ -5,9 +5,10 @@ import { usePopularCategories } from "@/features/categories/api/useCategories";
 import { CategoryCard } from "@/features/categories/components/CategoryCard";
 import Heading from "@/shared/ui/Heading";
 import ArrowRightIcon from "@/shared/ui/icons/ArrowRightIcon";
+import type { CategoryListItem } from "@/shared/types/category.types";
 
-export function PopularCategories() {
-  const { data, isLoading } = usePopularCategories({ limit: 20 });
+export function PopularCategories({ initialData }: { initialData?: CategoryListItem[] }) {
+  const { data, isLoading } = usePopularCategories({ limit: 20 }, initialData);
   const railRef = useRef<HTMLDivElement>(null);
   const [canScrollPrevious, setCanScrollPrevious] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
