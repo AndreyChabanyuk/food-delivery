@@ -113,6 +113,7 @@ export class RestaurantsService {
         menus: {
           include: {
             categories: {
+              orderBy: { position: 'asc' },
               include: {
                 items: {
                   where: { isActive: true },

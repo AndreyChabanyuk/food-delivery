@@ -1,0 +1,59 @@
+
+name: Sync GitHub to GitLab
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "**"
+
+  delete:
+
+jobs:
+  sync:
+    name: Sync repository
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.GITLAB_SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p 443 -t ed25519 altssh.gitlab.com >> ~/.ssh/known_hosts
+
+      - name: Add GitLab remote
+        run: |
+          git remote add gitlab ssh://git@altssh.gitlab.com:443/AndreyChabanyuk/food-delivery.git
+
+      - name: Sync branch
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/')
+        run: |
+          git push gitlab "HEAD:${GITHUB_REF}"
+
+      - name: Sync tag
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        run: |
+          git push gitlab "${GITHUB_REF}:${GITHUB_REF}"
+
+      - name: Delete branch
+        if: github.event_name == 'delete' && github.event.ref_type == 'branch'
+        env:
+          DELETED_REF: ${{ github.event.ref }}
+        run: |
+          git push gitlab ":refs/heads/${DELETED_REF}"
+
+      - name: Delete tag
+        if: github.event_name == 'delete' && github.event.ref_type == 'tag'
+        env:
+          DELETED_REF: ${{ github.event.ref }}
+        run: |
+          git push gitlab ":refs/tags/${DELETED_REF}"

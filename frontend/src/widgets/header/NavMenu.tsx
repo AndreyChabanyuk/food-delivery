@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
 
 
 
@@ -23,20 +22,6 @@ export default function NavMenu() {
 				},
 				
 			]
-    const [style, setStyle] = useState(false)
-    
-    const chooseMenuItem = (label: string) => {
-        navLinks.map(link => {
-            if(link.label === label){
-              setStyle(true)      
-            } else {
-              setStyle(false)
-            }
-        })
-        
-    }
-
-
     return (
 			<nav className="ml-50">
 				<ul className='flex justify-between gap-14'>

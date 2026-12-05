@@ -17,7 +17,7 @@ type TMenuItem = {
 type Variant = 'main' | 'second' | 'third' | 'subsection' | 'burger'
 
 type Props = {
-	items: TMenuItem[];
+	items: readonly TMenuItem[];
 	variant?: Variant
 	activeValue?: string
 	useCurrentPath?: boolean,

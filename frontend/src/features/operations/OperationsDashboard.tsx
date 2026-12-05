@@ -716,6 +716,16 @@ function CourierDeliveryCard({
   run?: (operation: () => Promise<unknown>) => Promise<void>;
   history?: boolean;
 }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const updateNow = () => setNow(Date.now());
+    const initialUpdate = window.setTimeout(updateNow, 0);
+    const interval = window.setInterval(updateNow, 30_000);
+    return () => {
+      window.clearTimeout(initialUpdate);
+      window.clearInterval(interval);
+    };
+  }, []);
   const address = delivery.order.orderGroup
     ? `${delivery.order.orderGroup.street}, ${delivery.order.orderGroup.house}${delivery.order.orderGroup.apartment ? `, кв. ${delivery.order.orderGroup.apartment}` : ""}${delivery.order.orderGroup.entrance ? `, подъезд ${delivery.order.orderGroup.entrance}` : ""}`
     : "Адрес не указан";
@@ -725,9 +735,11 @@ function CourierDeliveryCard({
   const courier = delivery.courier;
   const restaurant = delivery.order.restaurant;
   const destination = delivery.order.orderGroup;
+  const locationAge = courier?.locationUpdatedAt && now !== null
+    ? now - new Date(courier.locationUpdatedAt).getTime()
+    : null;
   const courierLocationIsFresh = Boolean(
-    courier?.locationUpdatedAt &&
-    Date.now() - new Date(courier.locationUpdatedAt).getTime() < 90_000,
+    locationAge !== null && locationAge >= 0 && locationAge < 90_000,
   );
   const route = !history && courier &&
     courierLocationIsFresh &&

@@ -2,9 +2,7 @@
 
 import useEmblaCarousel from "embla-carousel-react";
 
-import Button from "@/shared/ui/Button";
 import Heading from "@/shared/ui/Heading";
-import Input from "@/shared/ui/Input";
 import Image from "next/image";
 import HeroCard from "./HeroCard";
 import NumberTwoIcon from "@/shared/ui/icons/NumberTwoIcon";

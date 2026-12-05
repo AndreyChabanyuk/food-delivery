@@ -11,6 +11,7 @@ import { createOrder, getOrderPaymentStatus, getOrderQuote, type OrderPaymentSta
 import { getRussianPhoneDigits, russianPhoneSchema } from '@/shared/validation/phone'
 import PhoneInput from '@/shared/ui/PhoneInput'
 import { formatRubles } from '@/utils/formatRubles'
+import { PENDING_PROMO_CODE_STORAGE_KEY } from '@/shared/constants/promotions'
 
 type FormState = {
   customerName: string
@@ -30,7 +31,7 @@ const blankForm: FormState = {
 export default function CheckoutPage() {
   const items = useCartStore((state) => state.items)
   const clearCart = useCartStore((state) => state.clearCart)
-  const { data: user } = useCurrentUser()
+  const { data: user, isFetched: isUserFetched } = useCurrentUser()
   const deliveryAddress = useDeliveryAddressStore((state) => state.address)
   const [form, setForm] = useState(blankForm)
   const [deliveryCoordinates, setDeliveryCoordinates] = useState<Coordinates | null>(null)
@@ -42,9 +43,20 @@ export default function CheckoutPage() {
   const [phoneError, setPhoneError] = useState('')
   const [completedOrderId, setCompletedOrderId] = useState('')
   const [quoteError, setQuoteError] = useState('')
+  const [promoInput, setPromoInput] = useState('')
+  const [appliedPromoCode, setAppliedPromoCode] = useState('')
+  const [promoError, setPromoError] = useState('')
   const [paymentReturn, setPaymentReturn] = useState<{ orderId: string; status: OrderPaymentStatus['paymentStatus'] | 'CHECKING' } | null>(null)
 
   const draftItems = useMemo(() => items.map(({ variantId, quantity, catalogVersion, removedIngredients }) => ({ variantId, quantity, catalogVersion: catalogVersion ?? 1, removedIngredients: removedIngredients ?? [] })), [items])
+
+  useEffect(() => {
+    const savedPromoCode = window.localStorage.getItem(PENDING_PROMO_CODE_STORAGE_KEY)
+    if (savedPromoCode) {
+      setPromoInput(savedPromoCode)
+      setAppliedPromoCode(savedPromoCode)
+    }
+  }, [])
 
   useEffect(() => {
     if (user) {
@@ -69,16 +81,24 @@ export default function CheckoutPage() {
       setQuoteError('')
       return
     }
+    if (appliedPromoCode && !isUserFetched) {
+      setQuote(null)
+      setLoadingQuote(true)
+      return () => { active = false }
+    }
     setLoadingQuote(true)
     setQuoteError('')
     const timer = window.setTimeout(() => {
-      getOrderQuote(draftItems)
+      getOrderQuote(draftItems, {
+        promoCode: appliedPromoCode || undefined,
+        phone: appliedPromoCode ? form.phone : undefined,
+      })
         .then((value) => { if (active) setQuote(value) })
         .catch((reason: unknown) => { if (active) setQuoteError(reason instanceof Error ? reason.message : 'Не удалось рассчитать стоимость') })
         .finally(() => { if (active) setLoadingQuote(false) })
     }, 200)
     return () => { active = false; window.clearTimeout(timer) }
-  }, [draftItems])
+  }, [draftItems, appliedPromoCode, form.phone, isUserFetched])
 
   useEffect(() => {
     const orderId = new URLSearchParams(window.location.search).get('orderId')
@@ -120,6 +140,28 @@ export default function CheckoutPage() {
     if (key === 'street' || key === 'house') setDeliveryCoordinates(null)
   }
 
+  function applyPromoCode() {
+    const code = promoInput.trim().toUpperCase()
+    if (!code) {
+      setPromoError('Введите промокод')
+      return
+    }
+    if (!user) {
+      setPromoError('Войдите в аккаунт, чтобы использовать промокод')
+      return
+    }
+    setPromoError('')
+    setAppliedPromoCode(code)
+    window.localStorage.setItem(PENDING_PROMO_CODE_STORAGE_KEY, code)
+  }
+
+  function removePromoCode() {
+    setPromoInput('')
+    setAppliedPromoCode('')
+    setPromoError('')
+    window.localStorage.removeItem(PENDING_PROMO_CODE_STORAGE_KEY)
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
@@ -136,6 +178,7 @@ export default function CheckoutPage() {
         ...(deliveryCoordinates ?? {}),
         items: draftItems,
         idempotencyKey: crypto.randomUUID(),
+        ...(appliedPromoCode ? { promoCode: appliedPromoCode } : {}),
       })
       if (form.paymentMethod === 'ONLINE' && order.paymentConfirmationUrl) {
         if (order.paymentStatusToken) {
@@ -241,15 +284,48 @@ export default function CheckoutPage() {
             <div className="mb-2 flex justify-between gap-2 text-sm font-semibold"><span>{restaurant.restaurantName}</span><span>{formatRubles(restaurant.subtotal)}</span></div>
             {restaurant.items.map((item) => <p key={`${item.variantId}-${item.removedIngredients.join('|')}`} className="flex justify-between gap-3 py-1 text-sm text-gray-600"><span className="min-w-0 truncate">{item.name} · {item.variantName} × {item.quantity}{item.removedIngredients.length > 0 && <span className="block text-orange-800">Без: {item.removedIngredients.join(', ')}</span>}</span><span className="shrink-0">{formatRubles(item.price * item.quantity)}</span></p>)}
           </div>)}
-          {!quote && <p className="text-sm text-gray-500">{quoteError || 'Рассчитываем актуальные цены…'}</p>}
+          {!quote && !appliedPromoCode && <p className="text-sm text-gray-500">{quoteError || 'Рассчитываем актуальные цены…'}</p>}
+        </div>
+        <div className="mb-4 space-y-2">
+          <label htmlFor="checkout-promo-code" className="text-sm font-medium text-gray-700">Промокод на первый заказ</label>
+          <div className="flex gap-2">
+            <input
+              id="checkout-promo-code"
+              value={promoInput}
+              onChange={(event) => {
+                setPromoInput(event.target.value.toUpperCase())
+                setPromoError('')
+                if (appliedPromoCode) {
+                  setAppliedPromoCode('')
+                  window.localStorage.removeItem(PENDING_PROMO_CODE_STORAGE_KEY)
+                }
+              }}
+              placeholder="Введите промокод"
+              autoComplete="off"
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-gray-300 px-3 text-sm uppercase outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+            />
+            {appliedPromoCode ? (
+              <button type="button" onClick={removePromoCode} className="cursor-pointer rounded-xl border border-gray-300 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50">Убрать</button>
+            ) : (
+              <button type="button" onClick={applyPromoCode} disabled={!user && !isUserFetched} className="cursor-pointer rounded-xl bg-[#ff8500] px-3 text-sm font-semibold text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-gray-300">Применить</button>
+            )}
+          </div>
+          {!user && isUserFetched && (
+            <p className="text-xs text-gray-600">
+              Для использования промокода <Link href={`/authorization/login?next=${encodeURIComponent('/checkout')}`} className="font-medium text-orange-700 underline">войдите в аккаунт</Link>.
+            </p>
+          )}
+          {promoError && <p role="alert" className="text-sm text-red-600">{promoError}</p>}
+          {appliedPromoCode && quoteError && <p role="alert" className="text-sm text-red-600">{quoteError}</p>}
         </div>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between"><span className="text-gray-600">Блюда</span><span>{quote ? formatRubles(quote.itemsTotal) : '—'}</span></div>
+          {quote && quote.discountAmount > 0 && <div className="flex justify-between text-green-700"><span>Промокод {quote.promoCode}</span><span>−{formatRubles(quote.discountAmount)}</span></div>}
           <div className="flex justify-between"><span className="text-gray-600">Доставка</span><span>{quote ? quote.deliveryFee ? formatRubles(quote.deliveryFee) : 'Бесплатно' : '—'}</span></div>
           {quote && <div className="rounded-lg bg-orange-50 px-3 py-2 text-xs leading-5 text-gray-600">До 1 000 ₽ — 199 ₽ · свыше 1 000 ₽ — 130 ₽ · от 1 500 ₽ — бесплатно. Доставка ориентировочно {quote.deliveryMinMinutes}–{quote.deliveryMaxMinutes} мин.</div>}
           <div className="flex justify-between border-t border-gray-100 pt-3 text-lg font-bold"><span>Итого</span><span>{quote ? formatRubles(quote.total) : '—'}</span></div>
         </div>
-        {quoteError && <p role="alert" className="mt-3 text-sm text-red-600">{quoteError}</p>}
+        {quoteError && !appliedPromoCode && <p role="alert" className="mt-3 text-sm text-red-600">{quoteError}</p>}
         {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
         <button type="submit" disabled={submitting || loadingQuote || !quote || !!quoteError} className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-[#ff8500] px-4 font-semibold text-white transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-gray-300">{submitting ? 'Оформляем…' : 'Подтвердить заказ'}</button>
         <p className="mt-3 text-center text-xs text-gray-500">Стоимость будет ещё раз проверена при оформлении.</p>

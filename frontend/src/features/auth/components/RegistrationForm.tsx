@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import Button from "@/shared/ui/Button";
 import Input from "@/shared/ui/Input";
 import PasswordInput from "@/shared/ui/PasswordInput";
@@ -34,7 +34,6 @@ export default function RegistrationForm() {
     register,
     control,
     handleSubmit,
-    watch,
     getValues,
     formState: { errors },
   } = useForm<RegistrationFormData>({
@@ -43,7 +42,7 @@ export default function RegistrationForm() {
     defaultValues: { fullName: "", email: "", phone: "", password: "", confirmPassword: "" },
   });
 
-  const password = watch("password") ?? "";
+  const password = useWatch({ control, name: "password" }) ?? "";
   const checks = [password.length >= 6, /[A-ZА-ЯЁ]/.test(password), /\d/.test(password), /[^\p{L}\p{N}\s]/u.test(password)];
   const score = checks.filter(Boolean).length;
   const level = score === 4 ? 3 : score >= 3 ? 2 : 1;

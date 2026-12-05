@@ -6,9 +6,8 @@ import { PaymentMethods } from './MainContent/PaymentMethods'
 import { TrackOrder } from './MainContent/TrackOrder'
 import { Discounts } from './MainContent/Discounts'
 import { AreaWork } from './MainContent/AreaWork'
-import { WhoWeAre } from '../WhoWeAre'
 
-type ActiveTab = 
+export type ActiveTab =
 	| "how_work"
 	| "methods_pay"
 	| "track_order"
@@ -19,7 +18,7 @@ type ActiveTab =
 
 type Props = {
 	section?: {
-		subsection?: {
+		subsection?: readonly {
 			id: string
 			href: string
 			label: string

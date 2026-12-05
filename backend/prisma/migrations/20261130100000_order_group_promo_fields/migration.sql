@@ -1,0 +1,3 @@
+ALTER TABLE "OrderGroup"
+ADD COLUMN "promoCode" TEXT,
+ADD COLUMN "discountAmount" INTEGER NOT NULL DEFAULT 0;

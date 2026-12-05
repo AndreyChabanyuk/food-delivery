@@ -1,5 +1,3 @@
-import Image from 'next/image'
-
 type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
   error?: string;
 };

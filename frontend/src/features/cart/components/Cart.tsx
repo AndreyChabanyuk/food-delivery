@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import CartBasketIcon from '@/shared/ui/icons/CartBasketIcon'
 import { getCartItemTotal, getCartTotals, useCartStore } from '../store/cart.store'
 import { formatRubles } from '@/utils/formatRubles'
+import { OPEN_CART_EVENT } from '../cart.events'
 
 export function Cart() {
 	const items = useCartStore((state) => state.items)
@@ -37,10 +38,15 @@ export function Cart() {
 		setPanelHeight(Math.min(desiredHeight, window.innerHeight - top - 16))
 	}, [])
 
-	const openCart = () => {
+	const openCart = useCallback(() => {
 		updatePanelPosition()
 		setIsOpen(true)
-	}
+	}, [updatePanelPosition])
+
+	useEffect(() => {
+		window.addEventListener(OPEN_CART_EVENT, openCart)
+		return () => window.removeEventListener(OPEN_CART_EVENT, openCart)
+	}, [openCart])
 
 	useEffect(() => {
 		const media = window.matchMedia('(max-width: 767px)')
