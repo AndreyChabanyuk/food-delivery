@@ -5,6 +5,7 @@ import Heading from '@/shared/ui/Heading';
 import ArrowRightIcon from '@/shared/ui/icons/ArrowRightIcon';
 import { useFeaturedPromotions } from '@/features/discounts/api/usePromotions';
 import { DiscountCard } from './DiscountCard';
+import type { FeaturedPromotion } from '@/shared/api/promotions';
 
 function formatRemaining(milliseconds: number) {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
@@ -16,8 +17,8 @@ function formatRemaining(milliseconds: number) {
   return `${days} д ${twoDigits(hours)}:${twoDigits(minutes)}:${twoDigits(seconds)}`;
 }
 
-export function PopularDiscounts() {
-  const { data, isLoading } = useFeaturedPromotions();
+export function PopularDiscounts({ initialData }: { initialData?: FeaturedPromotion[] }) {
+  const { data, isLoading } = useFeaturedPromotions(initialData);
   const railRef = useRef<HTMLDivElement>(null);
   const [canScrollPrevious, setCanScrollPrevious] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);

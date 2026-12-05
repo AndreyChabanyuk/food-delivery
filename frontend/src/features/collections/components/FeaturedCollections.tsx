@@ -6,9 +6,10 @@ import Heading from '@/shared/ui/Heading';
 import ArrowRightIcon from '@/shared/ui/icons/ArrowRightIcon';
 import { useFeaturedCollections } from '@/features/collections/api/useCollections';
 import { CollectionCard } from './CollectionCard';
+import type { OrderCollection } from '@/shared/api/collections';
 
-export function FeaturedCollections() {
-  const { data, isLoading } = useFeaturedCollections();
+export function FeaturedCollections({ initialData }: { initialData?: OrderCollection[] }) {
+  const { data, isLoading } = useFeaturedCollections(initialData);
   const railRef = useRef<HTMLDivElement>(null);
   const [canScrollPrevious, setCanScrollPrevious] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
