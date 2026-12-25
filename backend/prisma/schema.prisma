@@ -385,6 +385,7 @@ model Promotion {
   startsAt  DateTime
   endsAt    DateTime
   isActive  Boolean         @default(true)
+  autoRenew Boolean         @default(false)
   createdAt DateTime        @default(now())
   items     PromotionItem[]
 
