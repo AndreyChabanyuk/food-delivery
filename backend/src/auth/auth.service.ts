@@ -8,7 +8,6 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Resend } from 'resend';
 import {
   createHmac,
   randomBytes,
