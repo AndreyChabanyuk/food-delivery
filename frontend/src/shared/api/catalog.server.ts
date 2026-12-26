@@ -44,12 +44,12 @@ export function getPublicSiteUrl(): URL | null {
 }
 
 async function fetchCatalog<T>(path: string, tags: string[]): Promise<T | null> {
-  const baseUrl = process.env.BACKEND_URL ?? (
+  const baseUrl = process.env.BACKEND_API_URL ?? (
     process.env.NODE_ENV === 'production'
       ? ''
       : 'http://localhost:3001'
   );
-  if (!baseUrl) throw new Error('BACKEND_URL must point to the deployed NestJS API.');
+  if (!baseUrl) throw new Error('BACKEND_API_URL must point to the deployed NestJS API.');
   const response = await fetch(new URL(path, `${baseUrl.replace(/\/$/, '')}/`), {
     next: { revalidate: 60, tags },
   });
