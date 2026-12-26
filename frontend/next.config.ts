@@ -1,13 +1,13 @@
 import type { NextConfig } from "next";
 
 const backendUrl = process.env.BACKEND_URL ?? (
-  process.env.VERCEL_ENV
+  process.env.NODE_ENV === 'production'
     ? undefined
     : "http://localhost:3001"
 );
 
 if (!backendUrl) {
-  throw new Error("BACKEND_URL is required on Vercel and must point to the deployed NestJS API.");
+  throw new Error("BACKEND_URL is required in production and must point to the deployed NestJS API.");
 }
 
 const nextConfig: NextConfig = {

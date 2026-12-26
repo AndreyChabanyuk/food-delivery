@@ -19,7 +19,7 @@ import {
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import nodemailer from 'nodemailer';
+import { Resend } from 'resend';
 import type { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
@@ -111,6 +111,8 @@ function getAvatarFilePath(filename: string) {
 
 @Injectable()
 export class AuthService {
+  private resendClient: Resend | null = null;
+
   private readonly logger = new Logger(AuthService.name);
 
   constructor(private readonly prisma: PrismaService) {}
@@ -563,58 +565,44 @@ export class AuthService {
   }
 
   private async sendConfirmationEmail(email: string, code: string) {
-    const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM } =
-      process.env;
-    if (!SMTP_HOST || !SMTP_PORT || !MAIL_FROM) {
-      throw new Error('SMTP settings are missing');
-    }
-    const transporter = nodemailer.createTransport({
-      host: SMTP_HOST,
-      port: Number(SMTP_PORT),
-      secure: Number(SMTP_PORT) === 465,
-      auth:
-        SMTP_USER && SMTP_PASSWORD
-          ? { user: SMTP_USER, pass: SMTP_PASSWORD }
-          : undefined,
-    });
-    await transporter.sendMail({
-      from: MAIL_FROM,
+    const mailFrom = process.env.MAIL_FROM;
+    if (!mailFrom) throw new Error('Resend settings are missing');
+
+    const { error } = await this.getResendClient().emails.send({
+      from: mailFrom,
       to: email,
       subject: 'Код подтверждения регистрации',
       text: `Ваш код подтверждения: ${code}. Он действует 10 минут.`,
       html: `<p>Ваш код подтверждения:</p><p style="font-size:28px;font-weight:bold;letter-spacing:8px">${code}</p><p>Код действует 10 минут.</p>`,
     });
+    if (error) throw new Error(`Resend error: ${error.message}`);
   }
 
   private async sendPasswordResetEmail(email: string, token: string) {
-    const {
-      SMTP_HOST,
-      SMTP_PORT,
-      SMTP_USER,
-      SMTP_PASSWORD,
-      MAIL_FROM,
-      APP_URL,
-    } = process.env;
-    if (!SMTP_HOST || !SMTP_PORT || !MAIL_FROM) {
-      throw new Error('SMTP settings are missing');
-    }
+    const { MAIL_FROM, APP_URL } = process.env;
+    if (!MAIL_FROM) throw new Error('Resend settings are missing');
+
     const baseUrl = (APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
     const resetUrl = `${baseUrl}/authorization/reset-password?token=${encodeURIComponent(token)}`;
-    const transporter = nodemailer.createTransport({
-      host: SMTP_HOST,
-      port: Number(SMTP_PORT),
-      secure: Number(SMTP_PORT) === 465,
-      auth:
-        SMTP_USER && SMTP_PASSWORD
-          ? { user: SMTP_USER, pass: SMTP_PASSWORD }
-          : undefined,
-    });
-    await transporter.sendMail({
+
+    const { error } = await this.getResendClient().emails.send({
       from: MAIL_FROM,
       to: email,
       subject: 'Смена пароля',
       text: `Чтобы задать новый пароль, откройте ссылку: ${resetUrl}. Ссылка действует 30 минут и может быть использована один раз. Если вы не запрашивали смену пароля, просто проигнорируйте это письмо.`,
       html: `<p>Мы получили запрос на смену пароля.</p><p><a href="${resetUrl}">Задать новый пароль</a></p><p>Ссылка действует 30 минут и может быть использована один раз.</p><p>Если вы не запрашивали смену пароля, проигнорируйте это письмо.</p>`,
     });
+    if (error) {
+      throw new Error(`Failed to send password reset email: ${error.message}`);
+    }
+  }
+
+  private getResendClient() {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+      throw new Error('Resend settings are missing');
+    }
+    this.resendClient ??= new Resend(apiKey);
+    return this.resendClient;
   }
 }
