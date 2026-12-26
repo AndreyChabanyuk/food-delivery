@@ -67,6 +67,8 @@ export function PopularDiscounts({ initialData }: { initialData?: FeaturedPromot
 
   return (
     <section className="layout-bottom w-full">
+      
+      
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <Heading level="h2" className="text-lg font-bold sm:text-xl">
           Скидки до 50%

@@ -75,7 +75,13 @@ export class GeocodingService {
     try {
       response = await fetch(
         `https://geocode-maps.yandex.ru/v1/?${params.toString()}`,
-        { signal: AbortSignal.timeout(8000) },
+        {
+          signal: AbortSignal.timeout(8000),
+          headers: {
+            Referer:
+              process.env.YANDEX_GEOCODER_REFERER ?? 'http://localhost:3000/',
+          },
+        },
       );
     } catch {
       throw new BadGatewayException(

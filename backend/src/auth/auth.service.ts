@@ -564,6 +564,8 @@ export class AuthService {
     );
   }
 
+  private readonly resend = new Resend(process.env.RESEND_API_KEY);
+
   private async sendConfirmationEmail(email: string, code: string) {
     const mailFrom = process.env.MAIL_FROM;
     if (!mailFrom) throw new Error('Resend settings are missing');
@@ -573,7 +575,11 @@ export class AuthService {
       to: email,
       subject: 'Код подтверждения регистрации',
       text: `Ваш код подтверждения: ${code}. Он действует 10 минут.`,
-      html: `<p>Ваш код подтверждения:</p><p style="font-size:28px;font-weight:bold;letter-spacing:8px">${code}</p><p>Код действует 10 минут.</p>`,
+      html: `
+      <p>Ваш код подтверждения:</p>
+      <p style="font-size:28px;font-weight:bold;letter-spacing:8px">${code}</p>
+      <p>Код действует 10 минут.</p>
+    `,
     });
     if (error) throw new Error(`Resend error: ${error.message}`);
   }
@@ -589,8 +595,13 @@ export class AuthService {
       from: MAIL_FROM,
       to: email,
       subject: 'Смена пароля',
-      text: `Чтобы задать новый пароль, откройте ссылку: ${resetUrl}. Ссылка действует 30 минут и может быть использована один раз. Если вы не запрашивали смену пароля, просто проигнорируйте это письмо.`,
-      html: `<p>Мы получили запрос на смену пароля.</p><p><a href="${resetUrl}">Задать новый пароль</a></p><p>Ссылка действует 30 минут и может быть использована один раз.</p><p>Если вы не запрашивали смену пароля, проигнорируйте это письмо.</p>`,
+      text: `Мы получили запрос на смену пароля. Чтобы задать новый пароль, откройте ссылку: ${resetUrl}. Ссылка действует 30 минут и может быть использована один раз. Если вы не запрашивали смену пароля, просто проигнорируйте это письмо.`,
+      html: `
+      <p>Мы получили запрос на смену пароля.</p>
+      <p><a href="${resetUrl}">Задать новый пароль</a></p>
+      <p>Ссылка действует 30 минут и может быть использована один раз.</p>
+      <p>Если вы не запрашивали смену пароля, проигнорируйте это письмо.</p>
+    `,
     });
     if (error) {
       throw new Error(`Failed to send password reset email: ${error.message}`);

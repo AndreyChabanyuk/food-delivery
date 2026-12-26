@@ -1702,6 +1702,7 @@ async function main() {
       name: 'Скидки до 50%',
       startsAt: promotionStartsAt,
       endsAt: promotionEndsAt,
+      autoRenew: true,
       items: {
         create: [
           {
