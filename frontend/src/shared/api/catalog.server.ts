@@ -33,12 +33,7 @@ export type RestaurantMenuData = {
 
 export function getPublicSiteUrl(): URL | null {
   const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  const vercelProductionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  const rawUrl = configuredUrl || (vercelProductionHost ? `https://${vercelProductionHost}` : null);
-
-  if (!rawUrl) {
-    return process.env.NODE_ENV === 'production' ? null : new URL('http://localhost:3000');
-  }
+  const rawUrl = configuredUrl || 'https://food-delivery-rus.netlify.app';
 
   try {
     const url = new URL(rawUrl);
@@ -49,12 +44,12 @@ export function getPublicSiteUrl(): URL | null {
 }
 
 async function fetchCatalog<T>(path: string, tags: string[]): Promise<T | null> {
-  const baseUrl = process.env.BACKEND_URL ?? (
-    process.env.VERCEL_ENV
+  const baseUrl = process.env.BACKEND_API_URL ?? (
+    process.env.NODE_ENV === 'production'
       ? ''
       : 'http://localhost:3001'
   );
-  if (!baseUrl) throw new Error('BACKEND_URL must point to the deployed NestJS API.');
+  if (!baseUrl) throw new Error('BACKEND_API_URL must point to the deployed NestJS API.');
   const response = await fetch(new URL(path, `${baseUrl.replace(/\/$/, '')}/`), {
     next: { revalidate: 60, tags },
   });

@@ -20,6 +20,7 @@ import {
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { Resend } from 'resend';
 import type { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
@@ -111,6 +112,8 @@ function getAvatarFilePath(filename: string) {
 
 @Injectable()
 export class AuthService {
+  private resendClient: Resend | null = null;
+
   private readonly logger = new Logger(AuthService.name);
 
   constructor(private readonly prisma: PrismaService) {}
@@ -565,8 +568,11 @@ export class AuthService {
   private readonly resend = new Resend(process.env.RESEND_API_KEY);
 
   private async sendConfirmationEmail(email: string, code: string) {
-    const { error } = await this.resend.emails.send({
-      from: process.env.MAIL_FROM!,
+    const mailFrom = process.env.MAIL_FROM;
+    if (!mailFrom) throw new Error('Resend settings are missing');
+
+    const { error } = await this.getResendClient().emails.send({
+      from: mailFrom,
       to: email,
       subject: 'Код подтверждения регистрации',
       text: `Ваш код подтверждения: ${code}. Он действует 10 минут.`,
@@ -576,25 +582,17 @@ export class AuthService {
       <p>Код действует 10 минут.</p>
     `,
     });
-
-    if (error) {
-      throw new Error(`Resend error: ${error.message}`);
-    }
+    if (error) throw new Error(`Resend error: ${error.message}`);
   }
 
   private async sendPasswordResetEmail(email: string, token: string) {
-    const { RESEND_API_KEY, MAIL_FROM, APP_URL } = process.env;
-
-    if (!RESEND_API_KEY || !MAIL_FROM) {
-      throw new Error('Resend settings are missing');
-    }
+    const { MAIL_FROM, APP_URL } = process.env;
+    if (!MAIL_FROM) throw new Error('Resend settings are missing');
 
     const baseUrl = (APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
     const resetUrl = `${baseUrl}/authorization/reset-password?token=${encodeURIComponent(token)}`;
 
-    const resend = new Resend(RESEND_API_KEY);
-
-    const { data, error } = await resend.emails.send({
+    const { error } = await this.getResendClient().emails.send({
       from: MAIL_FROM,
       to: email,
       subject: 'Смена пароля',
@@ -606,11 +604,17 @@ export class AuthService {
       <p>Если вы не запрашивали смену пароля, проигнорируйте это письмо.</p>
     `,
     });
-
     if (error) {
       throw new Error(`Failed to send password reset email: ${error.message}`);
     }
+  }
 
-    return data;
+  private getResendClient() {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+      throw new Error('Resend settings are missing');
+    }
+    this.resendClient ??= new Resend(apiKey);
+    return this.resendClient;
   }
 }

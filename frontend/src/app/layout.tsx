@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Poppins } from 'next/font/google';
 import { AppChrome } from './AppChrome';
+import { getPublicSiteUrl } from '@/shared/api/catalog.server';
 
 const poppins = Poppins({
   subsets: ['latin'],
@@ -9,8 +10,25 @@ const poppins = Poppins({
 })
 
 export const metadata: Metadata = {
-  title: "Food Delivery",
-  description: "Удобная и быстрая доставка еды с разных ресторанов",
+  metadataBase: getPublicSiteUrl() ?? undefined,
+  title: {
+    default: "Food Delivery — доставка еды из ресторанов",
+    template: "%s | Food Delivery",
+  },
+  description: "Выбирайте рестораны и блюда, собирайте заказ и оформляйте доставку через Food Delivery.",
+  openGraph: {
+    type: "website",
+    locale: "ru_RU",
+    siteName: "Food Delivery",
+    title: "Food Delivery — доставка еды из ресторанов",
+    description: "Выбирайте рестораны и блюда, собирайте заказ и оформляйте доставку через Food Delivery.",
+    url: "/",
+  },
+  twitter: {
+    card: "summary",
+    title: "Food Delivery — доставка еды из ресторанов",
+    description: "Выбирайте рестораны и блюда, собирайте заказ и оформляйте доставку через Food Delivery.",
+  },
 };
 
 export default function RootLayout({
