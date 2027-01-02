@@ -27,6 +27,8 @@ export class OutboxProcessorService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
+    if (this.config.get<string>('NODE_ENV') === 'test') return;
+
     this.timer = setInterval(() => void this.processPending(), 1_000);
     this.timer.unref();
     void this.processPending();

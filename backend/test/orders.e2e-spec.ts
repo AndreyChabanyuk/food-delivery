@@ -436,18 +436,25 @@ describe('Orders integration (PostgreSQL)', () => {
     });
     const nextStatus = restaurant.status === 'OPEN' ? 'CLOSED' : 'OPEN';
 
-    await operations.updateRestaurantStatus(restaurantId, nextStatus);
+    try {
+      await operations.updateRestaurantStatus(restaurantId, nextStatus);
 
-    const event = await prisma.outboxEvent.findFirstOrThrow({
-      where: {
-        eventType: 'CATALOG_INVALIDATE',
-        tags: { has: `restaurant:${restaurant.slug}` },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-    expect(event.tags).toEqual(
-      expect.arrayContaining(['restaurants', 'categories', 'catalog-search']),
-    );
+      const event = await prisma.outboxEvent.findFirstOrThrow({
+        where: {
+          eventType: 'CATALOG_INVALIDATE',
+          tags: { has: `restaurant:${restaurant.slug}` },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      expect(event.tags).toEqual(
+        expect.arrayContaining(['restaurants', 'categories', 'catalog-search']),
+      );
+    } finally {
+      await prisma.restaurant.update({
+        where: { id: restaurantId },
+        data: { status: restaurant.status },
+      });
+    }
   });
 
   it('returns the same order when requests with the same idempotency key race', async () => {
