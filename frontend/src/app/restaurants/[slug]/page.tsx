@@ -12,10 +12,32 @@ type PageProps = { params: Promise<{ slug: string }> }
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
   const restaurant = await getPublicRestaurant(slug)
-  if (!restaurant) return { title: 'Ресторан не найден' }
+  if (!restaurant) {
+    return {
+      title: 'Ресторан не найден',
+      robots: { index: false, follow: false },
+    }
+  }
+  const title = `${restaurant.name} — меню и доставка`
+  const description = `Меню ресторана ${restaurant.name}: блюда, цены и заказ с доставкой.`
+  const url = `/restaurants/${encodeURIComponent(slug)}`
   return {
-    title: `${restaurant.name} — меню и доставка`,
-    description: `Меню ресторана ${restaurant.name}: блюда, цены и заказ с доставкой.`,
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: 'website',
+      title,
+      description,
+      url,
+      images: restaurant.image ? [restaurant.image] : undefined,
+    },
+    twitter: {
+      card: restaurant.image ? 'summary_large_image' : 'summary',
+      title,
+      description,
+      images: restaurant.image ? [restaurant.image] : undefined,
+    },
   }
 }
 

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { About } from '@/widgets/About'
 import HeroBanner from '@/widgets/hero-banner/HeroBanner'
 import { PopularRestaurants } from '@/features/restaurant/components/PopularRestaurants'
@@ -11,6 +12,10 @@ import {
   getPopularCategories,
   getPopularRestaurants,
 } from '@/shared/api/catalog.server'
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+}
 
 export default async function HomePage() {
   const [restaurants, categories, promotions, collections] = await Promise.all([

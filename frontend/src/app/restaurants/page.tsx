@@ -6,6 +6,18 @@ import BackLink from '@/shared/ui/BackLink'
 export const metadata: Metadata = {
   title: 'Все рестораны с доставкой',
   description: 'Выберите ресторан, посмотрите меню и закажите блюда с доставкой.',
+  alternates: { canonical: '/restaurants' },
+  openGraph: {
+    type: 'website',
+    title: 'Все рестораны с доставкой',
+    description: 'Выберите ресторан, посмотрите меню и закажите блюда с доставкой.',
+    url: '/restaurants',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Все рестораны с доставкой',
+    description: 'Выберите ресторан, посмотрите меню и закажите блюда с доставкой.',
+  },
 }
 
 export default async function RestaurantsPage() {

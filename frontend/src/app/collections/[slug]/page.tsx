@@ -8,11 +8,32 @@ type PageProps = { params: Promise<{ slug: string }> }
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
   const collection = await getPublicCollection(slug)
-  if (!collection) return { title: 'Подборка не найдена' }
+  if (!collection) {
+    return {
+      title: 'Подборка не найдена',
+      robots: { index: false, follow: false },
+    }
+  }
+  const title = `${collection.title} — подборка блюд`
+  const description = collection.description || `Состав и стоимость подборки «${collection.title}».`
+  const url = `/collections/${encodeURIComponent(slug)}`
   return {
-    title: `${collection.title} — подборка блюд`,
-    description: collection.description || `Состав и стоимость подборки «${collection.title}».`,
-    openGraph: collection.coverImage ? { images: [collection.coverImage] } : undefined,
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: 'website',
+      title,
+      description,
+      url,
+      images: collection.coverImage ? [collection.coverImage] : undefined,
+    },
+    twitter: {
+      card: collection.coverImage ? 'summary_large_image' : 'summary',
+      title,
+      description,
+      images: collection.coverImage ? [collection.coverImage] : undefined,
+    },
   }
 }
 

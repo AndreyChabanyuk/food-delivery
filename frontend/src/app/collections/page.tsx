@@ -6,6 +6,18 @@ import { getFeaturedCollections } from '@/shared/api/catalog.server'
 export const metadata: Metadata = {
   title: 'Подборки блюд',
   description: 'Готовые подборки блюд из меню ресторанов с составом и стоимостью заказа.',
+  alternates: { canonical: '/collections' },
+  openGraph: {
+    type: 'website',
+    title: 'Подборки блюд',
+    description: 'Готовые подборки блюд из меню ресторанов с составом и стоимостью заказа.',
+    url: '/collections',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Подборки блюд',
+    description: 'Готовые подборки блюд из меню ресторанов с составом и стоимостью заказа.',
+  },
 }
 
 export default async function CollectionsPage() {

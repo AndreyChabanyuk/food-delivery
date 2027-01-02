@@ -11,10 +11,32 @@ type PageProps = { params: Promise<{ slug: string }> }
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
   const category = await getPublicCategory(slug)
-  if (!category) return { title: 'Категория не найдена' }
+  if (!category) {
+    return {
+      title: 'Категория не найдена',
+      robots: { index: false, follow: false },
+    }
+  }
+  const title = `${category.name} с доставкой`
+  const description = `${category.name}: блюда и рестораны с доставкой. Выберите блюдо и посмотрите актуальные цены.`
+  const url = `/categories/${encodeURIComponent(slug)}`
   return {
-    title: `${category.name} с доставкой`,
-    description: `${category.name}: блюда и рестораны с доставкой. Выберите блюдо и посмотрите актуальные цены.`,
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: 'website',
+      title,
+      description,
+      url,
+      images: category.image ? [category.image] : undefined,
+    },
+    twitter: {
+      card: category.image ? 'summary_large_image' : 'summary',
+      title,
+      description,
+      images: category.image ? [category.image] : undefined,
+    },
   }
 }
 
