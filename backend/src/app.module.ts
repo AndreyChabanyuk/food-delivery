@@ -15,6 +15,8 @@ import { GeocodingModule } from './geocoding/geocoding.module';
 import { CartModule } from './cart/cart.module';
 import { ChatModule } from './chat/chat.module';
 import { SupportModule } from './support/support.module';
+import { CatalogCacheModule } from './cache/catalog-cache.module';
+import { OutboxModule } from './outbox/outbox.module';
 
 @Module({
   imports: [
@@ -22,6 +24,7 @@ import { SupportModule } from './support/support.module';
       isGlobal: true,
     }),
     PrismaModule,
+    CatalogCacheModule,
     RestaurantsModule,
     PartnersModule,
     CategoriesModule,
@@ -34,6 +37,7 @@ import { SupportModule } from './support/support.module';
     CartModule,
     ChatModule,
     SupportModule,
+    OutboxModule,
   ],
   controllers: [AppController],
   providers: [AppService],

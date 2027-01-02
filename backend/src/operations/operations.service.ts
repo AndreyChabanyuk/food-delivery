@@ -98,12 +98,25 @@ export class OperationsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async updateRestaurantStatus(restaurantId: string, status: RestaurantStatus) {
-    const result = await this.prisma.restaurant.updateMany({
-      where: { id: restaurantId },
-      data: { status },
+    return this.prisma.$transaction(async (tx) => {
+      const restaurant = await tx.restaurant.findUnique({
+        where: { id: restaurantId },
+        select: { id: true, slug: true },
+      });
+      if (!restaurant) throw new NotFoundException('Ресторан не найден');
+      await tx.restaurant.update({
+        where: { id: restaurantId },
+        data: { status },
+      });
+      await this.enqueueCatalogInvalidation(tx, [
+        'restaurants',
+        'categories',
+        'catalog-search',
+        'restaurants-by-category',
+        `restaurant:${restaurant.slug}`,
+      ]);
+      return { id: restaurantId, status };
     });
-    if (!result.count) throw new NotFoundException('Ресторан не найден');
-    return { id: restaurantId, status };
   }
 
   async updateRestaurantLocation(
@@ -111,13 +124,24 @@ export class OperationsService {
     latitude: number,
     longitude: number,
   ) {
-    const updated = await this.prisma.restaurant.updateMany({
-      where: { id: restaurantId },
-      data: { latitude, longitude },
+    const result = await this.prisma.$transaction(async (tx) => {
+      const restaurant = await tx.restaurant.findUnique({
+        where: { id: restaurantId },
+        select: { slug: true },
+      });
+      if (!restaurant) throw new NotFoundException('Ресторан не найден');
+      await tx.restaurant.update({
+        where: { id: restaurantId },
+        data: { latitude, longitude },
+      });
+      await this.enqueueCatalogInvalidation(tx, [
+        'restaurants',
+        `restaurant:${restaurant.slug}`,
+      ]);
+      return { id: restaurantId, latitude, longitude };
     });
-    if (!updated.count) throw new NotFoundException('Ресторан не найден');
     await this.dispatchReadyDeliveries();
-    return { id: restaurantId, latitude, longitude };
+    return result;
   }
 
   async updateCourierAvailability(
@@ -1348,10 +1372,20 @@ export class OperationsService {
     status: RestaurantStatus,
   ) {
     await this.requireRestaurantManager(userId, restaurantId);
-    return this.prisma.restaurant.update({
-      where: { id: restaurantId },
-      data: { status },
-      select: { id: true, status: true },
+    return this.prisma.$transaction(async (tx) => {
+      const restaurant = await tx.restaurant.update({
+        where: { id: restaurantId },
+        data: { status },
+        select: { id: true, slug: true, status: true },
+      });
+      await this.enqueueCatalogInvalidation(tx, [
+        'restaurants',
+        'categories',
+        'catalog-search',
+        'restaurants-by-category',
+        `restaurant:${restaurant.slug}`,
+      ]);
+      return { id: restaurant.id, status: restaurant.status };
     });
   }
 
@@ -1366,12 +1400,19 @@ export class OperationsService {
       throw new BadRequestException('День недели не должен повторяться');
 
     await this.prisma.$transaction(async (tx) => {
+      const restaurant = await tx.restaurant.findUniqueOrThrow({
+        where: { id: restaurantId },
+        select: { slug: true },
+      });
       await tx.restaurantHours.deleteMany({ where: { restaurantId } });
       if (hours.length) {
         await tx.restaurantHours.createMany({
           data: hours.map((entry) => ({ restaurantId, ...entry })),
         });
       }
+      await this.enqueueCatalogInvalidation(tx, [
+        `restaurant:${restaurant.slug}`,
+      ]);
     });
     return this.prisma.restaurantHours.findMany({
       where: { restaurantId },
@@ -1449,6 +1490,12 @@ export class OperationsService {
         catalogVersion: true,
         ingredients: { select: { name: true, isRequired: true } },
         variants: { select: { id: true } },
+        category: {
+          select: {
+            category: { select: { slug: true } },
+            menu: { select: { restaurant: { select: { slug: true } } } },
+          },
+        },
       },
     });
     if (!item) throw new NotFoundException('Блюдо не найдено');
@@ -1545,6 +1592,16 @@ export class OperationsService {
           data: { name: variant.name.trim(), price: variant.price },
         });
       }
+      const tags = [
+        `restaurant:${item.category.menu.restaurant.slug}`,
+        `menu-item:${item.id}`,
+        'catalog-search',
+        'restaurants-by-category',
+      ];
+      if (item.category.category?.slug) {
+        tags.push(`category:${item.category.category.slug}`);
+      }
+      await this.enqueueCatalogInvalidation(tx, tags);
       return tx.menuItem.findUniqueOrThrow({
         where: { id: item.id },
         select: {
@@ -1577,6 +1634,18 @@ export class OperationsService {
           },
         },
       });
+    });
+  }
+
+  private async enqueueCatalogInvalidation(
+    tx: Prisma.TransactionClient,
+    tags: string[],
+  ) {
+    await tx.outboxEvent.create({
+      data: {
+        eventType: 'CATALOG_INVALIDATE',
+        tags: [...new Set(tags)],
+      },
     });
   }
 

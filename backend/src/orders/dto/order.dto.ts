@@ -32,6 +32,10 @@ export class OrderLineDto {
   @Min(1)
   catalogVersion!: number;
 
+  @IsInt()
+  @Min(0)
+  priceSnapshot!: number;
+
   @IsArray()
   @ArrayMaxSize(20)
   @IsString({ each: true })

@@ -1,11 +1,27 @@
-'use client';
+import type { Metadata } from 'next'
+import { CollectionCard } from '@/features/collections/components/CollectionCard'
+import Heading from '@/shared/ui/Heading'
+import { getFeaturedCollections } from '@/shared/api/catalog.server'
 
-import { CollectionCard } from '@/features/collections/components/CollectionCard';
-import { useFeaturedCollections } from '@/features/collections/api/useCollections';
-import Heading from '@/shared/ui/Heading';
+export const metadata: Metadata = {
+  title: 'Подборки блюд',
+  description: 'Готовые подборки блюд из меню ресторанов с составом и стоимостью заказа.',
+  alternates: { canonical: '/collections' },
+  openGraph: {
+    type: 'website',
+    title: 'Подборки блюд',
+    description: 'Готовые подборки блюд из меню ресторанов с составом и стоимостью заказа.',
+    url: '/collections',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Подборки блюд',
+    description: 'Готовые подборки блюд из меню ресторанов с составом и стоимостью заказа.',
+  },
+}
 
-export default function CollectionsPage() {
-  const { data, isLoading, isError } = useFeaturedCollections();
+export default async function CollectionsPage() {
+  const collections = await getFeaturedCollections()
 
   return (
     <section className="mx-auto w-full max-w-350 py-4">
@@ -15,12 +31,15 @@ export default function CollectionsPage() {
       <p className="mb-6 max-w-2xl text-sm text-gray-600 sm:text-base">
         Выберите готовую идею, посмотрите состав и откройте меню заведения.
       </p>
-      {isLoading && <p className="text-sm text-gray-500">Загружаем подборки…</p>}
-      {isError && <p className="text-sm text-red-600">Не удалось загрузить подборки. Попробуйте обновить страницу.</p>}
-      {!isLoading && !isError && !data?.length && <p className="text-sm text-gray-500">Пока нет доступных подборок.</p>}
-      <div role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {data?.map((collection) => <CollectionCard key={collection.id} collection={collection} />)}
-      </div>
+      {!collections.length ? (
+        <p className="text-sm text-gray-500">Пока нет доступных подборок.</p>
+      ) : (
+        <div role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {collections.map((collection) => (
+            <CollectionCard key={collection.id} collection={collection} />
+          ))}
+        </div>
+      )}
     </section>
-  );
+  )
 }

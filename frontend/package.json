@@ -6,7 +6,8 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "tsx --test src/app/internal/cache/revalidate/revalidation-handler.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",

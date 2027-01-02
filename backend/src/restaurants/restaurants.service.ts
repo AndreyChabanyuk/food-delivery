@@ -2,12 +2,28 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { RestaurantStatus, TasteProfile } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { GetRestaurantsDto } from './dto/get-restaurants.dto';
+import { CatalogCacheService } from '../cache/catalog-cache.service';
+
+const catalogCacheTtlSeconds = 60;
 
 @Injectable()
 export class RestaurantsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: CatalogCacheService,
+  ) {}
 
   async searchCatalog(query: string) {
+    const normalizedQuery = query.trim().toLocaleLowerCase('ru-RU');
+    return this.cache.getOrLoad(
+      `catalog-search:${normalizedQuery}`,
+      ['catalog-search', 'restaurants', 'categories'],
+      catalogCacheTtlSeconds,
+      () => this.searchCatalogFromDatabase(query),
+    );
+  }
+
+  private async searchCatalogFromDatabase(query: string) {
     const normalizedQuery = query
       .trim()
       .toLocaleLowerCase('ru-RU')
@@ -92,80 +108,99 @@ export class RestaurantsService {
   }
 
   async getRestaurants(query: GetRestaurantsDto) {
-    return this.prisma.restaurant.findMany({
-      take: query.limit,
-      skip: query.offset,
-      where: {
-        status: query.status,
-      },
-      include: {
-        cuisines: true,
-      },
-    });
+    const key = `restaurants:list:${query.status ?? '*'}:${query.limit ?? '*'}:${query.offset ?? 0}`;
+    return this.cache.getOrLoad(
+      key,
+      ['restaurants'],
+      catalogCacheTtlSeconds,
+      () =>
+        this.prisma.restaurant.findMany({
+          take: query.limit,
+          skip: query.offset,
+          where: {
+            status: query.status,
+          },
+          include: {
+            cuisines: true,
+          },
+        }),
+    );
   }
 
   async getRestaurant(slug: string) {
-    const restaurant = await this.prisma.restaurant.findUnique({
-      where: {
-        slug,
-      },
-      include: {
-        menus: {
+    return this.cache.getOrLoad(
+      `restaurant:${slug}`,
+      [`restaurant:${slug}`],
+      catalogCacheTtlSeconds,
+      async () => {
+        const restaurant = await this.prisma.restaurant.findUnique({
+          where: { slug },
           include: {
-            categories: {
-              orderBy: { position: 'asc' },
+            menus: {
               include: {
-                items: {
-                  where: { isActive: true },
-                  include: { variants: true },
+                categories: {
+                  orderBy: { position: 'asc' },
+                  include: {
+                    items: {
+                      where: { isActive: true },
+                      include: { variants: true },
+                    },
+                  },
                 },
               },
             },
           },
-        },
+        });
+        if (!restaurant) throw new NotFoundException('Restaurant not found');
+        return restaurant;
       },
-    });
-    if (!restaurant) {
-      throw new NotFoundException('Restaurant not found');
-    }
-    return restaurant;
+    );
   }
 
   async getMenuItem(restaurantSlug: string, itemId: string) {
-    const item = await this.prisma.menuItem.findFirst({
-      where: {
-        id: itemId,
-        isActive: true,
-        category: { menu: { restaurant: { slug: restaurantSlug } } },
+    return this.cache.getOrLoad(
+      `menu-item:${restaurantSlug}:${itemId}`,
+      [`restaurant:${restaurantSlug}`, `menu-item:${itemId}`],
+      catalogCacheTtlSeconds,
+      async () => {
+        const item = await this.prisma.menuItem.findFirst({
+          where: {
+            id: itemId,
+            isActive: true,
+            category: { menu: { restaurant: { slug: restaurantSlug } } },
+          },
+          include: {
+            category: { include: { menu: { include: { restaurant: true } } } },
+            variants: { orderBy: { price: 'asc' } },
+            ingredients: { orderBy: { position: 'asc' } },
+          },
+        });
+        if (!item) throw new NotFoundException('Блюдо не найдено');
+        return item;
       },
-      include: {
-        category: { include: { menu: { include: { restaurant: true } } } },
-        variants: { orderBy: { price: 'asc' } },
-        ingredients: { orderBy: { position: 'asc' } },
-      },
-    });
-    if (!item) throw new NotFoundException('Блюдо не найдено');
-    return item;
+    );
   }
 
   async getRestaurantsByCategoryName(categorySlug: string) {
-    return this.prisma.restaurant.findMany({
-      where: {
-        menus: {
-          some: {
-            categories: {
+    return this.cache.getOrLoad(
+      `restaurants:category:${categorySlug}`,
+      ['restaurants-by-category', `category:${categorySlug}`],
+      catalogCacheTtlSeconds,
+      () =>
+        this.prisma.restaurant.findMany({
+          where: {
+            menus: {
               some: {
-                category: {
-                  slug: categorySlug,
+                categories: {
+                  some: {
+                    category: { slug: categorySlug },
+                  },
                 },
               },
             },
           },
-        },
-      },
-      include: {
-        cuisines: true,
-      },
-    });
+          include: { cuisines: true },
+        }),
+    );
   }
 }
