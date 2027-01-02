@@ -17,26 +17,21 @@ type CanonicalCartItem = {
   modifiers: string[];
   removedIngredients: string[];
   catalogVersion: number;
+  priceSnapshot: number;
   price: number;
   name: string;
   variantName: string;
   image: string | null;
 };
 
-function normalizeModifiers(modifiers?: string[] | null) {
+function normalizeNames(values?: string[] | null) {
   return [
-    ...new Set((modifiers ?? []).map((value) => value.trim()).filter(Boolean)),
+    ...new Set((values ?? []).map((value) => value.trim()).filter(Boolean)),
   ].sort();
 }
 
 function getItemKey(variantId: string, modifiers: string[]) {
   return JSON.stringify([variantId, modifiers]);
-}
-
-function normalizeRemovedIngredients(names?: string[] | null) {
-  return [
-    ...new Set((names ?? []).map((name) => name.trim()).filter(Boolean)),
-  ].sort();
 }
 
 @Injectable()
@@ -82,6 +77,7 @@ export class CartService {
             modifiers: item.modifiers,
             removedIngredients: item.removedIngredients,
             catalogVersion: item.catalogVersion,
+            priceSnapshot: item.priceSnapshot,
           },
           update: { quantity: { increment: item.quantity } },
         });
@@ -112,6 +108,7 @@ export class CartService {
             modifiers: item.modifiers,
             removedIngredients: item.removedIngredients,
             catalogVersion: item.catalogVersion,
+            priceSnapshot: item.priceSnapshot,
           })),
         });
       }
@@ -129,13 +126,12 @@ export class CartService {
         modifiers: string[];
         removedIngredients: string[];
         catalogVersion: number;
+        priceSnapshot?: number;
       }
     >();
     for (const item of items) {
-      const modifiers = normalizeModifiers(item.modifiers);
-      const removedIngredients = normalizeRemovedIngredients(
-        item.removedIngredients,
-      );
+      const modifiers = normalizeNames(item.modifiers);
+      const removedIngredients = normalizeNames(item.removedIngredients);
       const catalogVersion = item.catalogVersion ?? 1;
       const itemKey = JSON.stringify([
         getItemKey(item.variantId, modifiers),
@@ -144,10 +140,11 @@ export class CartService {
       ]);
       const existing = normalized.get(itemKey);
       const quantity = (existing?.quantity ?? 0) + item.quantity;
-      if (quantity > 50)
+      if (quantity > 50) {
         throw new BadRequestException(
           'В корзине можно указать не больше 50 штук одного блюда',
         );
+      }
       normalized.set(itemKey, {
         variantId: item.variantId,
         itemKey,
@@ -155,21 +152,29 @@ export class CartService {
         modifiers,
         removedIngredients,
         catalogVersion,
+        priceSnapshot: item.priceSnapshot,
       });
     }
     return [...normalized.values()];
   }
 
-  private async ensureVariantsExist(items: Array<{ variantId: string }>) {
+  private async ensureVariantsExist(
+    items: Array<{ variantId: string; priceSnapshot?: number }>,
+  ) {
     if (!items.length) return;
     const ids = [...new Set(items.map(({ variantId }) => variantId))];
-    const count = await this.prisma.menuItemVariant.count({
+    const variants = await this.prisma.menuItemVariant.findMany({
       where: { id: { in: ids } },
+      select: { id: true, price: true },
     });
-    if (count !== ids.length)
+    if (variants.length !== ids.length) {
       throw new BadRequestException(
         'Одно или несколько блюд больше недоступны',
       );
+    }
+    const currentPrices = new Map(variants.map(({ id, price }) => [id, price]));
+    for (const item of items)
+      item.priceSnapshot ??= currentPrices.get(item.variantId)!;
   }
 
   private toCanonicalItem(
@@ -181,7 +186,8 @@ export class CartService {
       modifiers: item.modifiers,
       removedIngredients: item.removedIngredients,
       catalogVersion: item.catalogVersion,
-      price: item.variant.price,
+      priceSnapshot: item.priceSnapshot,
+      price: item.priceSnapshot,
       name: item.variant.menuItem.name,
       variantName: item.variant.name,
       image: item.variant.menuItem.image,

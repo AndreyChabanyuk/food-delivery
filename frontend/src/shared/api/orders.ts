@@ -1,4 +1,30 @@
-export type OrderDraftItem = { variantId: string; quantity: number; catalogVersion: number; removedIngredients: string[] }
+﻿export type OrderDraftItem = {
+  variantId: string
+  quantity: number
+  catalogVersion: number
+  priceSnapshot: number
+  removedIngredients: string[]
+}
+export type PriceChange = {
+  variantId: string
+  name: string
+  variantName: string
+  quantity: number
+  previousPrice: number
+  currentPrice: number
+  catalogVersion: number
+}
+
+export class OrderApiError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string,
+    readonly changes: PriceChange[] = [],
+  ) {
+    super(message)
+    this.name = 'OrderApiError'
+  }
+}
 export type OrderQuote = {
   restaurants: Array<{
     restaurantId: string
@@ -6,7 +32,14 @@ export type OrderQuote = {
     subtotal: number
     deliveryMinMinutes: number
     deliveryMaxMinutes: number
-    items: Array<{ variantId: string; quantity: number; price: number; name: string; variantName: string; removedIngredients: string[] }>
+    items: Array<{
+      variantId: string
+      quantity: number
+      price: number
+      name: string
+      variantName: string
+      removedIngredients: string[]
+    }>
   }>
   itemsTotal: number
   deliveryFee: number
@@ -39,18 +72,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...init?.headers },
   })
-  const body = await response.json().catch(() => ({})) as { message?: string | string[] } & T
+  const body = (await response.json().catch(() => ({}))) as {
+    message?: string | string[]
+    code?: string
+    changes?: PriceChange[]
+  } & T
   if (!response.ok) {
     const message = Array.isArray(body.message) ? body.message[0] : body.message
-    throw new Error(message ?? 'Не удалось оформить заказ')
+    throw new OrderApiError(message ?? 'Не удалось оформить заказ', body.code, body.changes ?? [])
   }
   return body
 }
 
-export function getOrderQuote(
-  items: OrderDraftItem[],
-  options?: { promoCode?: string; phone?: string },
-) {
+export function getOrderQuote(items: OrderDraftItem[], options?: { promoCode?: string; phone?: string }) {
   return request<OrderQuote>('/quote', {
     method: 'POST',
     body: JSON.stringify({ items, ...options }),
@@ -58,7 +92,12 @@ export function getOrderQuote(
 }
 
 export function createOrder(order: CreateOrderInput) {
-  return request<{ id: string; paymentConfirmationUrl?: string | null; paymentStatus?: string; paymentStatusToken?: string }>('', { method: 'POST', body: JSON.stringify(order) })
+  return request<{
+    id: string
+    paymentConfirmationUrl?: string | null
+    paymentStatus?: string
+    paymentStatusToken?: string
+  }>('', { method: 'POST', body: JSON.stringify(order) })
 }
 
 export type OrderPaymentStatus = {
@@ -92,8 +131,18 @@ export type MyOrder = {
     id: string
     totalPrice: number
     status: 'PENDING' | 'ACCEPTED' | 'PREPARING' | 'READY' | 'DELIVERING' | 'COMPLETED' | 'CANCELLED'
-    restaurant: { id: string; name: string; latitude: number | null; longitude: number | null }
-    review: { id: string; rating: number; text: string | null; createdAt: string } | null
+    restaurant: {
+      id: string
+      name: string
+      latitude: number | null
+      longitude: number | null
+    }
+    review: {
+      id: string
+      rating: number
+      text: string | null
+      createdAt: string
+    } | null
     delivery: {
       id: string
       status: 'UNASSIGNED' | 'ASSIGNED' | 'ACCEPTED' | 'PICKED_UP' | 'DELIVERED' | 'CANCELLED'
@@ -130,7 +179,14 @@ export type OrderNotification = {
   orderGroupId: string
   orderId: string
   deliveryId: string | null
-  type: 'ORDER_ACCEPTED' | 'ORDER_PREPARING' | 'ORDER_READY' | 'ORDER_CANCELLED' | 'COURIER_ACCEPTED' | 'ORDER_PICKED_UP' | 'ORDER_DELIVERED'
+  type:
+    | 'ORDER_ACCEPTED'
+    | 'ORDER_PREPARING'
+    | 'ORDER_READY'
+    | 'ORDER_CANCELLED'
+    | 'COURIER_ACCEPTED'
+    | 'ORDER_PICKED_UP'
+    | 'ORDER_DELIVERED'
   createdAt: string
   readAt: string | null
   order: { restaurant: { name: string } }
@@ -164,18 +220,30 @@ export function markOrderNotificationRead(id: string) {
 }
 
 export function markAllOrderNotificationsRead() {
-  return request<{ success: boolean }>('/notifications/read-all', { method: 'PATCH' })
+  return request<{ success: boolean }>('/notifications/read-all', {
+    method: 'PATCH',
+  })
 }
 
 export function submitRestaurantReview(orderId: string, rating: number, text?: string) {
-  return request<{ id: string; rating: number; text: string | null; createdAt: string }>(`/${encodeURIComponent(orderId)}/reviews/restaurant`, {
+  return request<{
+    id: string
+    rating: number
+    text: string | null
+    createdAt: string
+  }>(`/${encodeURIComponent(orderId)}/reviews/restaurant`, {
     method: 'POST',
     body: JSON.stringify({ rating, text }),
   })
 }
 
 export function submitCourierReview(orderId: string, rating: number, text?: string) {
-  return request<{ id: string; rating: number; text: string | null; createdAt: string }>(`/${encodeURIComponent(orderId)}/reviews/courier`, {
+  return request<{
+    id: string
+    rating: number
+    text: string | null
+    createdAt: string
+  }>(`/${encodeURIComponent(orderId)}/reviews/courier`, {
     method: 'POST',
     body: JSON.stringify({ rating, text }),
   })

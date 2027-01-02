@@ -868,7 +868,12 @@ export class OrdersService {
       return await this.prisma.$transaction(async (tx) => {
         const order = await tx.order.findFirst({
           where: { id: orderId, orderGroup: { userId } },
-          select: { id: true, restaurantId: true, status: true },
+          select: {
+            id: true,
+            restaurantId: true,
+            status: true,
+            restaurant: { select: { slug: true } },
+          },
         });
         if (!order) throw new NotFoundException('Заказ не найден');
         if (order.status !== OrderStatus.COMPLETED)
@@ -898,6 +903,12 @@ export class OrdersService {
           data: {
             rating: aggregate._avg.rating,
             ratingCount: aggregate._count._all,
+          },
+        });
+        await tx.outboxEvent.create({
+          data: {
+            eventType: 'CATALOG_INVALIDATE',
+            tags: ['restaurants', `restaurant:${order.restaurant.slug}`],
           },
         });
         return review;
@@ -1014,6 +1025,8 @@ export class OrdersService {
       if (
         !Number.isInteger(line.catalogVersion) ||
         line.catalogVersion < 1 ||
+        !Number.isInteger(line.priceSnapshot) ||
+        line.priceSnapshot < 0 ||
         !Array.isArray(line.removedIngredients)
       ) {
         throw new BadRequestException('Проверьте состав блюда в корзине');
@@ -1062,10 +1075,30 @@ export class OrdersService {
       const variant = variantById.get(line.variantId);
       if (!variant)
         throw new BadRequestException('Некоторые блюда больше недоступны');
+      if (variant.price !== line.priceSnapshot) {
+        throw new ConflictException({
+          code: 'PRICE_CHANGED',
+          message:
+            'Цена блюда изменилась. Подтвердите новую цену, чтобы продолжить.',
+          changes: [
+            {
+              variantId: variant.id,
+              name: variant.menuItem.name,
+              variantName: variant.name,
+              quantity: line.quantity,
+              previousPrice: line.priceSnapshot,
+              currentPrice: variant.price,
+              catalogVersion: variant.menuItem.catalogVersion,
+            },
+          ],
+        });
+      }
       if (variant.menuItem.catalogVersion !== line.catalogVersion) {
-        throw new BadRequestException(
-          'Текущее меню ресторана изменилось. Проверьте еще раз блюдо',
-        );
+        throw new ConflictException({
+          code: 'MENU_CHANGED',
+          message:
+            'Текущее меню ресторана изменилось. Проверьте еще раз блюдо.',
+        });
       }
       const allowedRemovals = new Set(
         variant.menuItem.ingredients

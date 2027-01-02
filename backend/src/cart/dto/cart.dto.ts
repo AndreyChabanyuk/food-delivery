@@ -39,6 +39,11 @@ export class CartLineDto {
   @IsInt()
   @Min(1)
   catalogVersion?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  priceSnapshot?: number;
 }
 
 export class CartDto {

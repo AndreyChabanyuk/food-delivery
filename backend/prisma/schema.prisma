@@ -34,6 +34,12 @@ enum RestaurantStatus {
   OFFLINE
 }
 
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+}
+
 enum TasteProfile {
   SWEET
   SAVORY
@@ -500,11 +506,27 @@ model CartItem {
   modifiers          String[]        @default([])
   removedIngredients String[]        @default([])
   catalogVersion     Int             @default(1)
+  priceSnapshot      Int             @default(0)
   cart               Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
   variant            MenuItemVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
 
   @@unique([cartId, itemKey])
   @@index([variantId])
+}
+
+model OutboxEvent {
+  id            String       @id @default(cuid())
+  eventType     String
+  tags          String[]
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime     @default(now())
+  claimedAt     DateTime?
+  lastError     String?
+  createdAt     DateTime     @default(now())
+  processedAt   DateTime?
+
+  @@index([status, nextAttemptAt, createdAt])
 }
 
 model RestaurantStaff {

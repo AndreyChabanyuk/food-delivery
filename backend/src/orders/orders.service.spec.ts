@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import {
   Prisma,
   RestaurantStatus,
@@ -76,6 +76,7 @@ function makeLine(overrides: Partial<OrderLineDto> = {}): OrderLineDto {
     variantId: 'variant-1',
     quantity: 1,
     catalogVersion: 1,
+    priceSnapshot: 500,
     removedIngredients: [],
     ...overrides,
   };
@@ -92,7 +93,9 @@ describe('OrdersService.quote', () => {
     async ({ itemsTotal, expectedFee }) => {
       const service = makeService([makeVariant({ price: itemsTotal })]);
 
-      const quote = await service.quote([makeLine()]);
+      const quote = await service.quote([
+        makeLine({ priceSnapshot: itemsTotal }),
+      ]);
 
       expect(quote.itemsTotal).toBe(itemsTotal);
       expect(quote.deliveryFee).toBe(expectedFee);
@@ -123,8 +126,8 @@ describe('OrdersService.quote', () => {
     const service = makeService([first, second]);
 
     const quote = await service.quote([
-      makeLine({ variantId: first.id }),
-      makeLine({ variantId: second.id }),
+      makeLine({ variantId: first.id, priceSnapshot: first.price }),
+      makeLine({ variantId: second.id, priceSnapshot: second.price }),
     ]);
 
     expect(quote.restaurants).toHaveLength(2);
@@ -147,12 +150,27 @@ describe('OrdersService.quote', () => {
     expect(quote.itemsTotal).toBe(1500);
   });
 
-  it('rejects a line whose menu version is stale', async () => {
+  it('returns a structured conflict when the price snapshot is stale', async () => {
+    const service = makeService([makeVariant()]);
+
+    try {
+      await service.quote([makeLine({ priceSnapshot: 450 })]);
+      throw new Error('Expected PRICE_CHANGED conflict');
+    } catch (error) {
+      expect(error).toBeInstanceOf(ConflictException);
+      expect((error as ConflictException).getResponse()).toMatchObject({
+        code: 'PRICE_CHANGED',
+        changes: [{ previousPrice: 450, currentPrice: 500 }],
+      });
+    }
+  });
+
+  it('rejects a line whose menu version is stale when the price is unchanged', async () => {
     const service = makeService([makeVariant()]);
 
     await expect(
       service.quote([makeLine({ catalogVersion: 2 })]),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('rejects removal of a required ingredient', async () => {

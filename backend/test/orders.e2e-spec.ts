@@ -7,6 +7,7 @@ import {
   describe,
   expect,
   it,
+  jest,
 } from '@jest/globals';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -15,6 +16,8 @@ import { AppModule } from '../src/app.module';
 import { AuthService } from '../src/auth/auth.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { OrdersService } from '../src/orders/orders.service';
+import { CatalogCacheService } from '../src/cache/catalog-cache.service';
+import { OperationsService } from '../src/operations/operations.service';
 import type { CreateOrderDto } from '../src/orders/dto/order.dto';
 
 describe('Orders integration (PostgreSQL)', () => {
@@ -28,6 +31,8 @@ describe('Orders integration (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let orders: OrdersService;
+  let catalogCache: CatalogCacheService;
+  let operations: OperationsService;
   let variantIds: string[];
   let rollbackVariantId: string;
 
@@ -46,12 +51,14 @@ describe('Orders integration (PostgreSQL)', () => {
           variantId: variantIds[0],
           quantity: 1,
           catalogVersion: 1,
+          priceSnapshot: 600,
           removedIngredients: ['Соус'],
         },
         {
           variantId: variantIds[1],
           quantity: 1,
           catalogVersion: 1,
+          priceSnapshot: 500,
           removedIngredients: [],
         },
       ],
@@ -206,6 +213,8 @@ describe('Orders integration (PostgreSQL)', () => {
 
     prisma = app.get(PrismaService);
     orders = app.get(OrdersService);
+    catalogCache = app.get(CatalogCacheService);
+    operations = app.get(OperationsService);
     variantIds = [
       await createRestaurantItem('one', 'Тестовый ресторан 1', 600, 20, 30),
       await createRestaurantItem('two', 'Тестовый ресторан 2', 500, 40, 55),
@@ -320,6 +329,127 @@ describe('Orders integration (PostgreSQL)', () => {
     ).toBe(1);
   });
 
+  it('rejects a stale cart price with current and previous prices', async () => {
+    const body = newOrderBody();
+    body.items[0].priceSnapshot = 590;
+
+    const response = await request(app.getHttpServer())
+      .post('/orders/quote')
+      .send({ items: [body.items[0]] })
+      .expect(409);
+
+    expect(response.body).toMatchObject({
+      code: 'PRICE_CHANGED',
+      changes: [{ previousPrice: 590, currentPrice: 600 }],
+    });
+    await request(app.getHttpServer()).post('/orders').send(body).expect(409);
+    expect(
+      await prisma.orderGroup.count({
+        where: { idempotencyKey: body.idempotencyKey },
+      }),
+    ).toBe(0);
+
+    body.items[0].priceSnapshot = 600;
+    await request(app.getHttpServer()).post('/orders').send(body).expect(201);
+    expect(
+      await prisma.orderGroup.count({
+        where: { idempotencyKey: body.idempotencyKey },
+      }),
+    ).toBe(1);
+  });
+
+  it('uses Redis for cache hits and reloads after tag invalidation', async () => {
+    if (!process.env.REDIS_URL) return;
+    const deadline = Date.now() + 5_000;
+    while (!catalogCache.isRedisReady() && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    expect(catalogCache.isRedisReady()).toBe(true);
+
+    const tag = `integration-cache-${runId}`;
+    const load = jest
+      .fn<() => Promise<{ value: number }>>()
+      .mockResolvedValueOnce({ value: 1 })
+      .mockResolvedValueOnce({ value: 2 });
+    const key = `integration-cache:${runId}`;
+
+    expect(await catalogCache.getOrLoad(key, [tag], 30, load)).toEqual({
+      value: 1,
+    });
+    expect(await catalogCache.getOrLoad(key, [tag], 30, load)).toEqual({
+      value: 1,
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+
+    await catalogCache.invalidateTags([tag]);
+    expect(await catalogCache.getOrLoad(key, [tag], 30, load)).toEqual({
+      value: 2,
+    });
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not publish an in-flight stale load after its tag version changes', async () => {
+    if (!process.env.REDIS_URL) return;
+    const deadline = Date.now() + 5_000;
+    while (!catalogCache.isRedisReady() && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    expect(catalogCache.isRedisReady()).toBe(true);
+
+    let markStarted!: () => void;
+    let releaseFirstLoad!: () => void;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const blocked = new Promise<void>((resolve) => {
+      releaseFirstLoad = resolve;
+    });
+    const load = jest
+      .fn<() => Promise<{ value: string }>>()
+      .mockImplementationOnce(async () => {
+        markStarted();
+        await blocked;
+        return { value: 'stale' };
+      })
+      .mockResolvedValueOnce({ value: 'fresh' });
+
+    const tag = `integration-race-${runId}`;
+    const pending = catalogCache.getOrLoad(
+      `integration-race:${runId}`,
+      [tag],
+      30,
+      load,
+    );
+    await started;
+    await catalogCache.invalidateTags([tag]);
+    releaseFirstLoad();
+
+    await expect(pending).resolves.toEqual({ value: 'fresh' });
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('writes cache invalidation to the outbox in the same restaurant update transaction', async () => {
+    const restaurantId = fixtureRestaurantIds[0];
+    const restaurant = await prisma.restaurant.findUniqueOrThrow({
+      where: { id: restaurantId },
+      select: { slug: true, status: true },
+    });
+    const nextStatus = restaurant.status === 'OPEN' ? 'CLOSED' : 'OPEN';
+
+    await operations.updateRestaurantStatus(restaurantId, nextStatus);
+
+    const event = await prisma.outboxEvent.findFirstOrThrow({
+      where: {
+        eventType: 'CATALOG_INVALIDATE',
+        tags: { has: `restaurant:${restaurant.slug}` },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(event.tags).toEqual(
+      expect.arrayContaining(['restaurants', 'categories', 'catalog-search']),
+    );
+  });
+
   it('returns the same order when requests with the same idempotency key race', async () => {
     const body = newOrderBody();
     const sendOrder = () =>
@@ -340,6 +470,7 @@ describe('Orders integration (PostgreSQL)', () => {
   it('rolls back every nested order record when a database constraint fails', async () => {
     const body = newOrderBody();
     body.items[0].variantId = rollbackVariantId;
+    body.items[0].priceSnapshot = 400;
 
     await prisma.$executeRaw`ALTER TABLE "OrderItem" DROP CONSTRAINT IF EXISTS "test_order_item_rollback"`;
     await prisma.$executeRaw`ALTER TABLE "OrderItem" ADD CONSTRAINT "test_order_item_rollback" CHECK ("itemName" NOT LIKE 'integration-rollback-%')`;
